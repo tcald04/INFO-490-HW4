@@ -26,10 +26,9 @@ export const seed: TripState = {
     { id: "d4", label: "Day 4", date: "Sun, May 16" },
   ],
   activities: [
-    { id: "a1", dayId: "d1", title: "Land at CDG · check in to Hôtel Le Six", timeLabel: "Afternoon", placement: "collection" },
-    // Seeded examples of both placements:
-    { id: "a2", dayId: "d2", referenceId: "r5", timeLabel: "Morning", placement: "collection" },
-    { id: "a3", dayId: "d3", referenceId: "r7", timeLabel: "Afternoon", placement: "itinerary" },
-    { id: "a4", dayId: "d4", title: "RER B to CDG · flight 15:40", timeLabel: "Afternoon", placement: "collection" },
+    { id: "a1", dayId: "d1", title: "Land at CDG · check in to Hôtel Le Six", timeLabel: "Afternoon" },
+    { id: "a2", dayId: "d2", referenceId: "r5", timeLabel: "Morning" },
+    { id: "a3", dayId: "d3", referenceId: "r7", timeLabel: "Afternoon" },
+    { id: "a4", dayId: "d4", title: "RER B to CDG · flight 15:40", timeLabel: "Afternoon" },
   ],
 };

@@ -41,6 +41,7 @@ h2 { font-size: 0.95rem; }
 .link-btn:hover { text-decoration: underline; }
 .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .row.end { justify-content: flex-end; }
+.btn-unschedule { margin-right: auto; color: #a33; }
 
 /* Board */
 .add-form { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
@@ -68,7 +69,6 @@ input, select { font: inherit; font-size: 0.9rem; padding: 7px 9px; border: 1px 
 .card.selected { border: 2px solid var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); padding: 8px 9px; }
 .card.flash { animation: flash 1.2s ease-out; }
 @keyframes flash { 0% { background: #fff3b0; } 100% { background: var(--panel); } }
-.card.in-itinerary { cursor: default; border-left: 4px solid var(--sched); }
 .card-title { font-weight: 600; font-size: 0.9rem; }
 .card-url { font-size: 0.75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chips { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -78,10 +78,6 @@ input, select { font: inherit; font-size: 0.9rem; padding: 7px 9px; border: 1px 
 .card-actions { border-top: 1px solid var(--line); padding-top: 7px; display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; cursor: default; }
 .card-actions select { padding: 4px 6px; font-size: 0.82rem; }
 
-.moved-stub {
-  font: inherit; font-size: 0.78rem; text-align: left; color: var(--sched); background: transparent;
-  border: 1px dashed var(--sched); border-radius: 8px; padding: 6px 8px; cursor: pointer;
-}
 
 /* Itinerary */
 .itinerary { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
@@ -101,8 +97,6 @@ legend { font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; }
 .day-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .pick { border: 1px solid var(--line); border-radius: 8px; padding: 8px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; }
 .pick input { position: absolute; opacity: 0; pointer-events: none; }
-.pick.wide { flex-direction: row; gap: 10px; }
-.pick.wide input { position: static; opacity: 1; pointer-events: auto; margin-top: 3px; }
 .pick.on { border: 2px solid var(--accent); background: var(--accent-soft); padding: 7px; }
 .pick:has(input:focus-visible) { outline: 2px solid var(--accent); }
 .time-pick { font-size: 0.85rem; }

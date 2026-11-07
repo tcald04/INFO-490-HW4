@@ -1,15 +1,15 @@
 // Normalized trip state. A Reference exists exactly once in `references`;
-// an Activity only *points* to it via referenceId, so scheduling never copies data.
+// an Activity only *points* to it via referenceId, so scheduling never copies data
+// and the card always stays in its collection.
 
 export type RefType = "place" | "video" | "link" | "note";
-export type Placement = "collection" | "itinerary";
 
 export interface Reference {
   id: string;
   title: string;
   url?: string;
   type: RefType;
-  collectionId: string; // kept even while the card is shown in the itinerary
+  collectionId: string; // unchanged by scheduling
 }
 
 export interface Collection {
@@ -29,7 +29,6 @@ export interface Activity {
   referenceId?: string; // optional: an activity may be a plain anchor (e.g. a flight)
   title?: string; // only used when there is no reference
   timeLabel?: string;
-  placement: Placement; // display flag: where the linked card is shown
 }
 
 export interface TripState {
@@ -51,9 +50,6 @@ const uid = (prefix: string) => `${prefix}${counter++}`;
 
 export const activityFor = (s: TripState, refId: string) =>
   s.activities.find((a) => a.referenceId === refId);
-
-export const isOnBoard = (s: TripState, refId: string) =>
-  activityFor(s, refId)?.placement !== "itinerary";
 
 export const collectionName = (s: TripState, id: string) =>
   s.collections.find((c) => c.id === id)?.name ?? "Unsorted";
@@ -89,31 +85,17 @@ export function moveReference(s: TripState, refId: string, collectionId: string)
   return { ...s, references: { ...s.references, [refId]: { ...ref, collectionId } } };
 }
 
-export function scheduleReference(
-  s: TripState,
-  refId: string,
-  dayId: string,
-  timeLabel: string,
-  placement: Placement
-): TripState {
+// Creates the reference's linked activity, or updates it if one exists (one activity per reference).
+export function scheduleReference(s: TripState, refId: string, dayId: string, timeLabel: string): TripState {
   const existing = activityFor(s, refId);
   if (existing) {
     return {
       ...s,
-      activities: s.activities.map((a) =>
-        a.id === existing.id ? { ...a, dayId, timeLabel, placement } : a
-      ),
+      activities: s.activities.map((a) => (a.id === existing.id ? { ...a, dayId, timeLabel } : a)),
     };
   }
-  const activity: Activity = { id: uid("a"), dayId, referenceId: refId, timeLabel, placement };
+  const activity: Activity = { id: uid("a"), dayId, referenceId: refId, timeLabel };
   return { ...s, activities: [...s.activities, activity] };
-}
-
-export function setPlacement(s: TripState, activityId: string, placement: Placement): TripState {
-  return {
-    ...s,
-    activities: s.activities.map((a) => (a.id === activityId ? { ...a, placement } : a)),
-  };
 }
 
 export function unschedule(s: TripState, activityId: string): TripState {
