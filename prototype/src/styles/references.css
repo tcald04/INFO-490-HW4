@@ -1,0 +1,47 @@
+/* References page: Model A's collection board, scoped so it doesn't clash with the itinerary's cards. */
+
+.add-ref-form {
+  display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px;
+}
+.add-ref-form input { flex: 1 1 200px; }
+.add-ref-form input.wide { flex: 2 1 260px; }
+.inline-label { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+
+.refs-page .columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; align-items: start; }
+.refs-page .column {
+  background: #ebe8e2; border-radius: 10px; padding: 10px; min-height: 120px;
+  display: flex; flex-direction: column; gap: 8px; border: 2px solid transparent;
+}
+.refs-page .column.unsorted { background: #f1ead9; }
+.refs-page .column.drop-over { border-color: var(--accent); background: var(--accent-soft); }
+.column-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.column-head h2 { margin: 0; font-size: 0.95rem; }
+.column-tools { display: flex; gap: 2px; }
+.count { color: var(--muted); font-weight: normal; }
+.empty { color: var(--muted); font-size: 0.8rem; margin: 4px 0; font-style: italic; }
+.refs-page .new-col { color: var(--muted); border: 2px dashed var(--line); background: transparent; cursor: pointer; justify-content: center; align-items: center; }
+.refs-page .new-col:hover { color: var(--accent); border-color: var(--accent); }
+.refs-page .new-col-form, .rename-form { display: flex; flex-direction: column; gap: 6px; }
+.refs-page .new-col-form { justify-content: center; }
+
+.refs-page .card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px;
+  cursor: grab; display: flex; flex-direction: column; gap: 5px; transition: box-shadow 0.15s, border-color 0.15s;
+}
+.refs-page .card:hover { box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+.refs-page .card.selected { border: 2px solid var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); padding: 8px 9px; cursor: default; }
+.refs-page .card.flash { animation: flash 3s ease-out; }
+.card-title { font-weight: 600; font-size: 0.9rem; }
+.card-desc { font-size: 0.8rem; color: #444; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card-url { font-size: 0.75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.chip { font-size: 0.7rem; padding: 2px 7px; border-radius: 99px; background: #eee; color: #444; }
+.chip-saved { background: #f2f2f2; color: var(--muted); }
+.chip-scheduled { background: var(--sched-soft); color: var(--sched); font-weight: 600; }
+.card-actions {
+  border-top: 1px solid var(--line); padding-top: 7px; display: flex; flex-direction: column; gap: 6px;
+  font-size: 0.82rem; cursor: default;
+}
+.card-actions select { padding: 4px 6px; font-size: 0.82rem; }
+.card-actions button.ghost, .card-actions button.primary { font-size: 0.82rem; padding: 4px 9px; justify-content: center; }
