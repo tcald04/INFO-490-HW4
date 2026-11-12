@@ -1,0 +1,20 @@
+.trips-page .page-head h1 { font-size: 1.7rem; }
+.trip-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.trip-card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.trip-card:hover { border-color: #b9b5ab; }
+.trip-card-main { text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 2px; }
+.trip-card-main h2 { margin: 0; font-size: 1.3rem; }
+.trip-card-main:hover h2 { color: var(--accent); }
+.trip-dest { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.trip-dates { color: var(--muted); font-size: 0.9rem; }
+.trip-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+.trip-stats div { background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+.trip-stats dt { font-size: 0.72rem; color: var(--muted); }
+.trip-stats dd { margin: 0; font-size: 1.2rem; font-weight: 600; }
+.trip-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.empty-state { text-align: center; padding: 60px 16px; background: var(--panel); border: 1px dashed var(--line); border-radius: 12px; }
+.trips-foot { display: flex; gap: 12px; align-items: center; margin-top: 28px; flex-wrap: wrap; }
+.trips-foot .muted { margin: 0; }
