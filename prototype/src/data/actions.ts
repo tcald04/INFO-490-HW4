@@ -155,12 +155,19 @@ export function useTripActions(tripId: string) {
         dateBefore: a.date,
         dateAfter: a.date,
       });
-      if (reference) store.flash({ refId: reference.id, label: "Unscheduled" });
-      toast(
-        `Unscheduled ${q(title)} from ${dayLabel(a.date)} — ${
-          reference ? `still saved in ${groupName(t, reference.groupId)}` : "saved to Unsorted"
-        }`,
-      );
+      store.flash({ refId: reference.id, label: "Unscheduled" });
+      toast(`Unscheduled ${q(title)} from ${dayLabel(a.date)} — still saved in ${groupName(t, reference.groupId)}`);
+    },
+
+    // Itinerary "New activity": saves a reference and schedules it as one undoable step.
+    createActivity(input: ops.ReferenceInput, date: string, time: string | null) {
+      const t = trip();
+      const [next, refId, activityId] = ops.createAndSchedule(t, input, date, time);
+      store.commit(tripId, next, { label: `Add ${q(input.title)}`, activityId, dateBefore: date, dateAfter: date });
+      store.setSelectedDay(tripId, date);
+      store.flash({ activityId, refId, label: "✓ Just added" });
+      const how = time ? `at ${timeLabel(time)}` : "as flexible (no set time)";
+      toast(`Added ${q(input.title)} to ${dayLabel(date)} ${how} · saved in ${groupName(t, next.references[refId].groupId)}`);
     },
   };
 }

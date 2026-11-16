@@ -10,12 +10,14 @@ export function HourlyCalendar({
   day,
   highlight,
   actions,
+  onNewActivity,
 }: {
   trip: Trip;
   days: string[];
   day: string;
   highlight: Highlight | null;
   actions: CardActions;
+  onNewActivity: (time: string) => void;
 }) {
   const { fixed, flexible } = activitiesOn(trip, day);
   const index = days.indexOf(day);
@@ -42,13 +44,19 @@ export function HourlyCalendar({
       <div className="grid">
         {hours.map((h) => {
           const inHour = fixed.filter((a) => Number(a.time!.slice(0, 2)) === h);
+          const time = `${String(h).padStart(2, "0")}:00`;
           return (
             <div className="hour" key={h}>
-              <div className="hour-label">{timeLabel(`${String(h).padStart(2, "0")}:00`)}</div>
+              <div className="hour-label">{timeLabel(time)}</div>
               <div className="hour-slot">
-                {inHour.map((a) => (
-                  <ActivityCard key={a.id} a={a} highlight={hl(a.id)} actions={actions} />
-                ))}
+                {inHour.length === 0 ? (
+                  // An empty hour opens "New activity" with this day and time filled in.
+                  <button className="empty-hour" onClick={() => onNewActivity(time)}>
+                    <span>+ Add at {timeLabel(time)}</span>
+                  </button>
+                ) : (
+                  inHour.map((a) => <ActivityCard key={a.id} a={a} highlight={hl(a.id)} actions={actions} />)
+                )}
               </div>
             </div>
           );

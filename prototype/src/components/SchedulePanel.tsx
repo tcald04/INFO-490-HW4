@@ -14,6 +14,8 @@ export function SchedulePanel({
   submitLabel,
   onSubmit,
   onCancel,
+  canSubmit = true,
+  takeFocus = true,
   children,
 }: {
   id: string;
@@ -25,6 +27,8 @@ export function SchedulePanel({
   submitLabel: (date: string) => string;
   onSubmit: (date: string, time: string | null) => void;
   onCancel: () => void;
+  canSubmit?: boolean;
+  takeFocus?: boolean; // false when a form field above the panel should get focus instead
   children?: ReactNode;
 }) {
   const [date, setDate] = useState(defaultDay);
@@ -34,9 +38,10 @@ export function SchedulePanel({
 
   // Move keyboard focus into the panel when it opens.
   useEffect(() => {
+    if (!takeFocus) return;
     headingRef.current?.focus();
     headingRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, []);
+  }, [takeFocus]);
 
   return (
     <div
@@ -77,7 +82,7 @@ export function SchedulePanel({
         <span className="hint">No time needed — it'll go under “Anytime today”.</span>
       )}
       <div className="form-actions">
-        <button type="button" className="primary" onClick={() => onSubmit(date, fixed ? time : null)} disabled={fixed && !time}>
+        <button type="button" className="primary" onClick={() => onSubmit(date, fixed ? time : null)} disabled={!canSubmit || (fixed && !time)}>
           {submitLabel(date)}
         </button>
         <button type="button" className="ghost" onClick={onCancel}>

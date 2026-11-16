@@ -1,6 +1,23 @@
 /* Itinerary page: Model B's timeline, with Model C's tab row in the sidebar. */
 
-.itin-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.itin-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.itin-head > div:first-child { margin-right: auto; }
+.itin-head button.new-activity { padding: 8px 14px; font-weight: 600; }
+
+/* New-activity entry points */
+.itin-page .day-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.itin-page .day-head h2 { margin: 0; }
+button.day-add { font-size: 0.82rem; padding: 3px 10px; }
+.empty-hour {
+  width: 100%; min-height: 32px; border: 1px dashed transparent; border-radius: 6px; background: transparent;
+  color: transparent; font-size: 0.8rem; text-align: left; padding: 0 8px;
+}
+.empty-hour:hover, .empty-hour:focus-visible { border-color: var(--accent); background: var(--fixed-bg); color: var(--accent); }
+@media (hover: none) { .empty-hour { color: #9aa0a8; } }
+.optional, .muted-inline { font-weight: 400; color: var(--muted); }
+.muted-inline { font-size: 0.8rem; margin-left: 4px; }
+button.more-toggle { align-self: flex-start; padding: 0; font-size: 0.88rem; }
+.dialog > .schedule-panel { margin-top: 4px; }
 
 .view-toggle { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
 .view-toggle button { border: 0; background: transparent; padding: 8px 14px; color: var(--muted); }

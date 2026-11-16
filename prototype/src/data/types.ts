@@ -20,15 +20,12 @@ export interface Group {
 
 // An activity is "flexible" when time is null (Model B) — there is no separate flag,
 // so the two itinerary views can never disagree about which kind it is.
+// Every activity links to a reference; its title, kind, and description come from there.
 export interface Activity {
   id: string;
   date: string; // YYYY-MM-DD, always within the trip's dates
   time: string | null; // "HH:MM" or null
-  referenceId?: string; // linked activity: title, kind, and detail come from the reference
-  // Only used for anchors with no reference (e.g. a flight).
-  title?: string;
-  kind?: RefKind;
-  detail?: string;
+  referenceId: string;
 }
 
 export interface Trip {

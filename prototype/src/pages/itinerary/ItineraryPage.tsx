@@ -7,6 +7,7 @@ import { dayLabel } from "../../lib/dates";
 import type { CardActions } from "./ActivityCard";
 import { DailyList } from "./DailyList";
 import { HourlyCalendar } from "./HourlyCalendar";
+import { NewActivityDialog, type NewActivityPreset } from "./NewActivityDialog";
 import { ReferenceSidebar } from "./ReferenceSidebar";
 
 type View = "list" | "calendar";
@@ -15,6 +16,7 @@ export function ItineraryPage({ trip }: { trip: Trip }) {
   const store = useStore();
   const actions = useTripActions(trip.id);
   const [view, setView] = useState<View>("list");
+  const [newActivity, setNewActivity] = useState<NewActivityPreset | null>(null);
   const days = tripDays(trip);
   const selectedDay = store.selectedDay(trip.id, days);
   const counts = dayCounts(trip);
@@ -36,6 +38,9 @@ export function ItineraryPage({ trip }: { trip: Trip }) {
             {dayLabel(days[0])} – {dayLabel(days[days.length - 1])} · {days.length} {days.length === 1 ? "day" : "days"}
           </p>
         </div>
+        <button className="primary new-activity" onClick={() => setNewActivity({ date: selectedDay, time: null })}>
+          + New activity
+        </button>
         <div className="view-toggle" role="tablist" aria-label="Itinerary view">
           <button role="tab" aria-selected={view === "list"} className={view === "list" ? "on" : ""} onClick={() => setView("list")}>
             ☰ Daily List
@@ -72,9 +77,23 @@ export function ItineraryPage({ trip }: { trip: Trip }) {
       <div className="layout">
         <section className="workspace" aria-label={view === "list" ? "Daily list" : "Hourly calendar"}>
           {view === "list" ? (
-            <DailyList trip={trip} days={days} selectedDay={selectedDay} highlight={highlight} actions={cardActions} />
+            <DailyList
+              trip={trip}
+              days={days}
+              selectedDay={selectedDay}
+              highlight={highlight}
+              actions={cardActions}
+              onNewActivity={(date) => setNewActivity({ date, time: null })}
+            />
           ) : (
-            <HourlyCalendar trip={trip} days={days} day={selectedDay} highlight={highlight} actions={cardActions} />
+            <HourlyCalendar
+              trip={trip}
+              days={days}
+              day={selectedDay}
+              highlight={highlight}
+              actions={cardActions}
+              onNewActivity={(time) => setNewActivity({ date: selectedDay, time })}
+            />
           )}
         </section>
         <ReferenceSidebar
@@ -85,6 +104,15 @@ export function ItineraryPage({ trip }: { trip: Trip }) {
           onSchedule={(refId, date, time) => actions.schedule(refId, date, time, "add")}
         />
       </div>
+
+      {newActivity && (
+        <NewActivityDialog
+          trip={trip}
+          preset={newActivity}
+          onCreate={actions.createActivity}
+          onClose={() => setNewActivity(null)}
+        />
+      )}
     </main>
   );
 }

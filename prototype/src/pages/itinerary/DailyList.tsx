@@ -11,12 +11,14 @@ export function DailyList({
   selectedDay,
   highlight,
   actions,
+  onNewActivity,
 }: {
   trip: Trip;
   days: string[];
   selectedDay: string;
   highlight: Highlight | null;
   actions: CardActions;
+  onNewActivity: (date: string) => void;
 }) {
   const refs = useRef<Record<string, HTMLElement | null>>({});
   const shownDay = useRef(selectedDay);
@@ -37,9 +39,14 @@ export function DailyList({
         const empty = fixed.length + flexible.length === 0;
         return (
           <section key={d} ref={(el) => (refs.current[d] = el)} className={`day ${d === selectedDay ? "selected" : ""}`}>
-            <h2>
-              <span className="day-num">Day {i + 1}</span> {dayLabel(d)}
-            </h2>
+            <div className="day-head">
+              <h2>
+                <span className="day-num">Day {i + 1}</span> {dayLabel(d)}
+              </h2>
+              <button className="add day-add" onClick={() => onNewActivity(d)} aria-label={`Add an activity to ${dayLabel(d)}`}>
+                + Add
+              </button>
+            </div>
             {empty ? (
               <p className="open-day">☀ Open day — nothing planned yet. Add something from References when you're ready.</p>
             ) : (

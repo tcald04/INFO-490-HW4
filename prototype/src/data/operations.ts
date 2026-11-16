@@ -46,7 +46,7 @@ export function deleteReferences(t: Trip, ids: string[]): Trip {
     ...t,
     references,
     referenceOrder: t.referenceOrder.filter((id) => !gone.has(id)),
-    activities: t.activities.filter((a) => !a.referenceId || !gone.has(a.referenceId)),
+    activities: t.activities.filter((a) => !gone.has(a.referenceId)),
   });
 }
 
@@ -86,13 +86,21 @@ export function updateActivity(t: Trip, id: string, patch: Partial<Pick<Activity
   return touch({ ...t, activities: t.activities.map((a) => (a.id === id ? { ...a, ...patch } : a)) });
 }
 
+// Saves a new reference and schedules it in one step (the itinerary's "New activity").
+export function createAndSchedule(
+  t: Trip,
+  input: ReferenceInput,
+  date: string,
+  time: string | null,
+): [Trip, string, string] {
+  const [withRef, refId] = addReference(t, input);
+  const [next, activityId] = scheduleReference(withRef, refId, date, time);
+  return [next, refId, activityId];
+}
+
 // Removes the activity only. The reference stays in its group, ready to schedule again.
-// An anchor with no reference (e.g. a flight) is kept as a new reference in Unsorted (Model B).
 export function unschedule(t: Trip, activityId: string): Trip {
-  const a = t.activities.find((x) => x.id === activityId);
-  const rest = touch({ ...t, activities: t.activities.filter((x) => x.id !== activityId) });
-  if (!a || a.referenceId) return rest;
-  return addReference(rest, { title: a.title ?? "Untitled", kind: a.kind ?? "note", description: a.detail ?? "" })[0];
+  return touch({ ...t, activities: t.activities.filter((x) => x.id !== activityId) });
 }
 
 // ---------- trips ----------

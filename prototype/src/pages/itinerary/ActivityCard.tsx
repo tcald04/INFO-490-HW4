@@ -92,17 +92,15 @@ export function ActivityCard({ a, highlight, actions }: { a: Activity; highlight
             </span>
           )}
 
-          {view.reference && (
-            <button
-              className="link"
-              onClick={() => {
-                store.flash({ refId: view.reference!.id, label: "Here it is" });
-                navigate({ page: "references", tripId: actions.trip.id });
-              }}
-            >
-              📁 In {groupName(actions.trip, view.reference.groupId)} — show
-            </button>
-          )}
+          <button
+            className="link"
+            onClick={() => {
+              store.flash({ refId: view.reference.id, label: "Here it is" });
+              navigate({ page: "references", tripId: actions.trip.id });
+            }}
+          >
+            📁 In {groupName(actions.trip, view.reference.groupId)} — show
+          </button>
           <button className="link unschedule-link" onClick={() => actions.unschedule(a)}>
             Unschedule
           </button>

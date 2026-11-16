@@ -27,18 +27,17 @@ export function dayCounts(t: Trip): Record<string, number> {
   return Object.fromEntries(tripDays(t).map((d) => [d, t.activities.filter((a) => a.date === d).length]));
 }
 
-// What an activity card shows: a linked activity reads its reference live.
+// What an activity card shows: it reads its reference live.
 export interface ActivityView {
   title: string;
   kind: RefKind;
   detail: string;
-  reference?: Reference;
+  reference: Reference;
 }
 
 export function activityView(t: Trip, a: Activity): ActivityView {
-  const r = a.referenceId ? t.references[a.referenceId] : undefined;
-  if (r) return { title: r.title, kind: r.kind, detail: r.description, reference: r };
-  return { title: a.title ?? "Untitled", kind: a.kind ?? "note", detail: a.detail ?? "" };
+  const r = t.references[a.referenceId];
+  return { title: r.title, kind: r.kind, detail: r.description, reference: r };
 }
 
 export const isUnsorted = (groupId: string) => groupId === UNSORTED_ID;
