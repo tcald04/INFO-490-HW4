@@ -136,8 +136,12 @@ button.trip-cal-cell.on { border-color: var(--accent); background: var(--accent)
 .cal-month { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.02em; }
 .cal-load { display: flex; gap: 2px; align-items: center; min-height: 6px; }
 .cal-load i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
-.cal-load i.warn { background: var(--warn); }
-.trip-cal-cell.on .cal-load i:not(.warn) { background: #fff; }
+/* Overlap marker: a yellow triangle the same size as the load dots */
+.cal-load i.cal-warn {
+  width: 6px; height: 5px; border-radius: 0; background: #f2b705;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.trip-cal-cell.on .cal-load i:not(.cal-warn) { background: #fff; }
 .cal-more { font-size: 0.6rem; font-weight: 700; color: var(--accent); }
 .trip-cal-cell.on .cal-more { color: #fff; }
 .trip-cal-summary { margin: 6px 2px 0; font-size: 0.82rem; color: var(--muted); }

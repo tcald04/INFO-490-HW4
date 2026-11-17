@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { TripCalendar } from "../../components/TripCalendar";
 import { dayLabel } from "../../lib/dates";
 import { useStickyHeight } from "../../lib/sticky";
 
@@ -106,6 +107,83 @@ export function DayStrip({
         <button className="strip-arrow" onClick={() => page(1)} disabled={edges.end} aria-label="Later days">
           ›
         </button>
+      )}
+      <JumpToDay days={days} selectedDay={selectedDay} counts={counts} overlaps={overlaps} onSelect={onSelect} />
+    </div>
+  );
+}
+
+// 📅 button that opens the trip calendar for jumping straight to a day.
+function JumpToDay({
+  days,
+  selectedDay,
+  counts,
+  overlaps,
+  onSelect,
+}: {
+  days: string[];
+  selectedDay: string;
+  counts: Record<string, number>;
+  overlaps: Record<string, number>;
+  onSelect: (date: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
+
+  return (
+    <div ref={ref} className="jump-to-day">
+      <button
+        ref={buttonRef}
+        className="strip-arrow jump-btn"
+        aria-label="Jump to a day"
+        title="Jump to a day"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        📅
+      </button>
+      {open && (
+        <div
+          className="jump-popover"
+          role="dialog"
+          aria-label="Jump to a day"
+          // Arrow keys move through days live; a click, Enter, or Escape closes it.
+          onKeyDown={(e) => {
+            if (e.key === "Escape" || e.key === "Enter") {
+              e.preventDefault();
+              close();
+            }
+          }}
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest("button.trip-cal-cell")) close();
+          }}
+        >
+          <TripCalendar
+            id="jump"
+            days={days}
+            value={selectedDay}
+            counts={counts}
+            overlaps={overlaps}
+            autoFocus
+            onChange={(d) => onSelect(d)}
+          />
+          <p className="jump-hint">Click a day to go there · arrow keys to browse</p>
+        </div>
       )}
     </div>
   );

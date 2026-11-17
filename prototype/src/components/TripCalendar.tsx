@@ -13,6 +13,7 @@ export function TripCalendar({
   onChange,
   counts,
   overlaps = {},
+  autoFocus = false,
 }: {
   id: string;
   days: string[];
@@ -20,9 +21,10 @@ export function TripCalendar({
   onChange: (date: string) => void;
   counts: Record<string, number>;
   overlaps?: Record<string, number>;
+  autoFocus?: boolean; // focus the selected day when shown (e.g. in a pop-up)
 }) {
   const cellRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const focusNext = useRef(false);
+  const focusNext = useRef(autoFocus);
   const first = days[0];
   const last = days[days.length - 1];
   const inTrip = new Set(days);
@@ -117,7 +119,7 @@ export function TripCalendar({
                 ) : (
                   Array.from({ length: n }, (_, i) => <i key={i} />)
                 )}
-                {overlaps[d] > 0 && <i className="warn" />}
+                {overlaps[d] > 0 && <i className="cal-warn" />}
               </span>
             </button>
           );

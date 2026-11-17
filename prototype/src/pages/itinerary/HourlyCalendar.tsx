@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { activitiesOn, activityView, overlapsOf, whenLabel } from "../../data/selectors";
+import { activitiesOn, activityView, overlapping, whenLabel } from "../../data/selectors";
 import type { Highlight } from "../../data/StoreProvider";
 import { type Activity, KIND_ICON, type Trip } from "../../data/types";
-import { dayLabel, fromMinutes, timeLabel, toMinutes } from "../../lib/dates";
+import { dayLabel, fromMinutes, rangeLabel, timeLabel, toMinutes } from "../../lib/dates";
 import { layoutColumns, type Placement } from "../../lib/layout";
 import { ActivityCard, ActivityEditor, type CardActions, OverlapNote } from "./ActivityCard";
 
 const PX_PER_MIN = 0.9; // 54px per hour
 const SLOT = 30; // clicking empty space snaps to half hours
 const MIN_BLOCK = 24; // px, so short activities stay readable
+const DRAG_SNAP = 15; // dragging a block moves its start in 15-minute steps
 
 export function HourlyCalendar({
   trip,
@@ -92,6 +93,9 @@ export function HourlyCalendar({
               highlight={hl(a.id)}
               open={openId === a.id}
               onOpen={() => setOpenId(openId === a.id ? null : a.id)}
+              minStart={dayStart}
+              onDragStart={() => setOpenId(null)}
+              onRetime={(timing) => actions.setActivityTiming(a, timing)}
             />
           ))}
           {open && (
@@ -120,6 +124,9 @@ function Block({
   highlight,
   open,
   onOpen,
+  minStart,
+  onDragStart,
+  onRetime,
 }: {
   trip: Trip;
   a: Activity;
@@ -129,40 +136,99 @@ function Block({
   highlight: Highlight | null;
   open: boolean;
   onOpen: () => void;
+  minStart: number; // earliest start the grid shows, in minutes
+  onDragStart: () => void;
+  onRetime: (timing: { start: string; end: string }) => void;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
+  const drag = useRef<{ y: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const [dragDy, setDragDy] = useState<number | null>(null);
   const view = activityView(trip, a);
-  const clash = overlapsOf(trip, a).length > 0;
+  const start = toMinutes(a.time!);
+  const duration = toMinutes(a.endTime!) - start;
 
+  // While dragging: snap to 15 minutes, keep the duration, and stay within the day.
+  const shift = dragDy === null ? 0 : Math.round(dragDy / PX_PER_MIN / DRAG_SNAP) * DRAG_SNAP;
+  const newStart = Math.min(Math.max(start + shift, minStart), 23 * 60 + 59 - duration);
+  const preview = { start: fromMinutes(newStart), end: fromMinutes(newStart + duration) };
+  const dragging = dragDy !== null;
+  const clash = overlapping(trip, a.date, dragging ? preview : { start: a.time!, end: a.endTime! }, a.id).length > 0;
+
+  // Bring a just-changed block into view, unless it's already on screen.
   useEffect(() => {
     if (!highlight) return;
-    const frame = requestAnimationFrame(() => ref.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
+    const frame = requestAnimationFrame(() => {
+      const r = ref.current?.getBoundingClientRect();
+      if (r && (r.top < 0 || r.bottom > window.innerHeight)) ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
     return () => cancelAnimationFrame(frame);
   }, [highlight]);
+
+  const endDrag = () => {
+    drag.current = null;
+    setDragDy(null);
+  };
 
   return (
     <button
       ref={ref}
       id={`act-${a.id}`}
-      className={`block ${clash ? "clash" : ""} ${highlight ? "flash" : ""} ${open ? "open" : ""} ${height < 40 ? "short" : ""}`}
+      className={`block ${clash ? "clash" : ""} ${highlight ? "flash" : ""} ${open ? "open" : ""} ${dragging ? "dragging" : ""} ${height < 40 ? "short" : ""}`}
       style={{
-        top,
+        top: top + (newStart - start) * PX_PER_MIN,
         height,
         left: `calc(${(place.col / place.cols) * 100}% + 2px)`,
         width: `calc(${(place.span / place.cols) * 100}% - 4px)`,
       }}
       aria-expanded={open}
-      aria-label={`${view.title}, ${whenLabel(a)}${clash ? ", overlaps another activity" : ""}`}
-      onClick={onOpen}
+      aria-label={`${view.title}, ${whenLabel(a)}${clash ? ", overlaps another activity" : ""}. Drag to change the start time.`}
+      // Mouse and pen drag; on touch screens the page keeps scrolling and the pop-up edits the time.
+      onPointerDown={(e) => {
+        if (e.button !== 0 || e.pointerType === "touch") return;
+        drag.current = { y: e.clientY, moved: false };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d) return;
+        const dy = e.clientY - d.y;
+        if (!d.moved && Math.abs(dy) < 4) return;
+        if (!d.moved) onDragStart();
+        d.moved = true;
+        setDragDy(dy);
+      }}
+      onPointerUp={() => {
+        const d = drag.current;
+        if (d?.moved) {
+          suppressClick.current = true;
+          if (newStart !== start) onRetime(preview);
+        }
+        endDrag();
+      }}
+      onPointerCancel={endDrag}
+      onKeyDown={(e) => {
+        if (dragging && e.key === "Escape") {
+          suppressClick.current = true;
+          endDrag();
+        }
+      }}
+      onClick={() => {
+        if (suppressClick.current) {
+          suppressClick.current = false;
+          return;
+        }
+        onOpen();
+      }}
     >
       <span className="block-time">
         {clash && <span aria-hidden>⚠ </span>}
-        {whenLabel(a)}
+        {dragging ? rangeLabel(preview.start, preview.end) : whenLabel(a)}
       </span>
       <span className="block-title">
         {KIND_ICON[view.kind]} {view.title}
       </span>
-      {highlight && <span className="just-changed block-badge">{highlight.label}</span>}
+      {highlight && !dragging && <span className="just-changed block-badge">{highlight.label}</span>}
     </button>
   );
 }
