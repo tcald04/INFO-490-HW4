@@ -1,6 +1,17 @@
 import { type ReactNode, useState } from "react";
+import { ScheduleFilter } from "../../components/ScheduleFilter";
 import { SchedulePanel } from "../../components/SchedulePanel";
-import { activityFor, clashTitles, overlapCounts, refsInGroup, tripDays, whenLabel } from "../../data/selectors";
+import {
+  activityFor,
+  clashTitles,
+  filterCounts,
+  matchesFilter,
+  overlapCounts,
+  refsInGroup,
+  type ScheduleFilter as ScheduleFilterValue,
+  tripDays,
+  whenLabel,
+} from "../../data/selectors";
 import { useStore } from "../../data/StoreProvider";
 import { KIND_ICON, type Reference, type Timing, type Trip } from "../../data/types";
 import { dayLabel } from "../../lib/dates";
@@ -26,11 +37,18 @@ export function ReferenceSidebar({
   const store = useStore();
   const [tab, setTab] = useState(ALL);
   const [addingId, setAddingId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<ScheduleFilterValue>("all");
   const activeTab = tab === ALL || trip.groups.some((g) => g.id === tab) ? tab : ALL;
   const all = trip.referenceOrder.map((id) => trip.references[id]).filter(Boolean);
-  const refs = activeTab === ALL ? all : refsInGroup(trip, activeTab);
+  const inTab = activeTab === ALL ? all : refsInGroup(trip, activeTab);
+  const refs = inTab.filter((r) => matchesFilter(trip, r.id, filter));
   const open = refs.filter((r) => !activityFor(trip, r.id)).length;
-  const tabs = [{ id: ALL, name: "All", count: all.length }, ...trip.groups.map((g) => ({ ...g, count: refsInGroup(trip, g.id).length }))];
+  // Tab counts follow the schedule filter, so they match what each tab will list.
+  const count = (list: Reference[]) => list.filter((r) => matchesFilter(trip, r.id, filter)).length;
+  const tabs = [
+    { id: ALL, name: "All", count: count(all) },
+    ...trip.groups.map((g) => ({ ...g, count: count(refsInGroup(trip, g.id)) })),
+  ];
 
   return (
     <aside className="saved" aria-label="References">
@@ -59,16 +77,34 @@ export function ReferenceSidebar({
         ))}
       </div>
 
+      <ScheduleFilter
+        value={filter}
+        onChange={(f) => {
+          setFilter(f);
+          setAddingId(null);
+        }}
+        counts={filterCounts(trip, inTab)}
+      />
+
       <p className="tab-summary">
-        {refs.length === 0 ? "" : open === 0 ? "All of these are on the itinerary." : `${open} not scheduled yet`}
+        {filter !== "all" || refs.length === 0
+          ? ""
+          : open === 0
+            ? "All of these are on the itinerary."
+            : `${open} not scheduled yet`}
       </p>
 
-      {refs.length === 0 && (
-        <p className="muted">
-          {all.length === 0 ? "No references yet. " : "Nothing in this group yet. "}
-          <a href={hrefFor({ page: "references", tripId: trip.id })}>Add some on the References page.</a>
-        </p>
-      )}
+      {refs.length === 0 &&
+        (inTab.length > 0 ? (
+          <p className="muted">
+            {filter === "scheduled" ? "None of these are scheduled yet." : "Everything here is on the itinerary."}
+          </p>
+        ) : (
+          <p className="muted">
+            {all.length === 0 ? "No references yet. " : "Nothing in this group yet. "}
+            <a href={hrefFor({ page: "references", tripId: trip.id })}>Add some on the References page.</a>
+          </p>
+        ))}
 
       {refs.map((r) => (
         <SidebarRow

@@ -75,3 +75,16 @@ export function activityView(t: Trip, a: Activity): ActivityView {
 }
 
 export const isUnsorted = (groupId: string) => groupId === UNSORTED_ID;
+
+export type ScheduleFilter = "all" | "scheduled" | "unscheduled";
+
+export function matchesFilter(t: Trip, refId: string, f: ScheduleFilter): boolean {
+  if (f === "all") return true;
+  const scheduled = t.activities.some((a) => a.referenceId === refId);
+  return f === "scheduled" ? scheduled : !scheduled;
+}
+
+export function filterCounts(t: Trip, refs: Reference[]): Record<ScheduleFilter, number> {
+  const scheduled = refs.filter((r) => matchesFilter(t, r.id, "scheduled")).length;
+  return { all: refs.length, scheduled, unscheduled: refs.length - scheduled };
+}

@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import { useTripActions } from "../../data/actions";
-import { activityFor, groupName, refsInGroup } from "../../data/selectors";
+import { ScheduleFilter } from "../../components/ScheduleFilter";
+import {
+  activityFor,
+  filterCounts,
+  groupName,
+  refsInGroup,
+  type ScheduleFilter as ScheduleFilterValue,
+} from "../../data/selectors";
 import type { Group, Trip } from "../../data/types";
 import { dayLabel } from "../../lib/dates";
 import { hrefFor } from "../../lib/route";
@@ -17,7 +24,9 @@ export function ReferencesPage({ trip }: { trip: Trip }) {
   const [schedulingId, setSchedulingId] = useState<string | null>(null);
   const [deletingRefId, setDeletingRefId] = useState<string | null>(null);
   const [deletingGroup, setDeletingGroup] = useState<Group | null>(null);
+  const [filter, setFilter] = useState<ScheduleFilterValue>("all");
 
+  const allRefs = trip.referenceOrder.map((id) => trip.references[id]).filter(Boolean);
   const total = trip.referenceOrder.length;
   const scheduled = trip.activities.filter((a) => a.referenceId).length;
 
@@ -36,7 +45,19 @@ export function ReferencesPage({ trip }: { trip: Trip }) {
         </a>
       </div>
 
-      <AddReferenceForm groups={trip.groups} onAdd={(input) => setSelectedId(actions.addReference(input))} />
+      <AddReferenceForm
+        groups={trip.groups}
+        onAdd={(input) => {
+          // A new reference isn't scheduled yet; make sure the filter doesn't hide it.
+          if (filter === "scheduled") setFilter("all");
+          setSelectedId(actions.addReference(input));
+        }}
+      />
+
+      <div className="refs-toolbar">
+        <span className="toolbar-label">Show</span>
+        <ScheduleFilter value={filter} onChange={setFilter} counts={filterCounts(trip, allRefs)} />
+      </div>
 
       <div className="columns">
         {trip.groups.map((g) => (
@@ -44,6 +65,7 @@ export function ReferencesPage({ trip }: { trip: Trip }) {
             key={g.id}
             trip={trip}
             group={g}
+            filter={filter}
             selectedId={selectedId}
             onSelect={(id) => setSelectedId(id === selectedId ? null : id)}
             onMove={actions.moveReference}

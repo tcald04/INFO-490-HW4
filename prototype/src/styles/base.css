@@ -150,6 +150,14 @@ button.trip-cal-cell.on { border-color: var(--accent); background: var(--accent)
 .muted-hint { color: var(--muted); margin: 0; }
 .form-actions { display: flex; gap: 8px; }
 
+/* All / Scheduled / Not scheduled filter */
+.schedule-filter { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.schedule-filter button { border: 0; background: transparent; padding: 5px 10px; font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
+.schedule-filter button + button { border-left: 1px solid var(--line); }
+.schedule-filter button:hover { color: var(--ink); }
+.schedule-filter button.on { background: var(--ink); color: #fff; }
+.filter-count { opacity: 0.7; margin-left: 2px; }
+
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .seg button { border: 0; background: var(--panel); padding: 4px 10px; font-size: 0.85rem; }
 .seg button.on { background: var(--ink); color: #fff; }

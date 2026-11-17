@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { activityFor, groupName, refsInGroup, whenLabel } from "../../data/selectors";
+import { activityFor, groupName, matchesFilter, refsInGroup, type ScheduleFilter, whenLabel } from "../../data/selectors";
 import { useStore } from "../../data/StoreProvider";
 import { type Activity, type Group, KIND_ICON, type Reference, type Trip, UNSORTED_ID } from "../../data/types";
 import { dayLabel } from "../../lib/dates";
@@ -10,6 +10,7 @@ const DRAG_KEY = "text/x-reference-id";
 interface ColumnProps {
   trip: Trip;
   group: Group;
+  filter: ScheduleFilter;
   selectedId: string | null;
   onSelect: (id: string) => void;
   onMove: (refId: string, groupId: string) => void;
@@ -24,7 +25,9 @@ export function GroupColumn(p: ColumnProps) {
   const { trip, group } = p;
   const [over, setOver] = useState(false);
   const [renaming, setRenaming] = useState(false);
-  const refs = refsInGroup(trip, group.id);
+  const all = refsInGroup(trip, group.id);
+  const refs = all.filter((r) => matchesFilter(trip, r.id, p.filter));
+  const hidden = all.length - refs.length;
   const unsorted = group.id === UNSORTED_ID;
 
   return (
@@ -56,7 +59,10 @@ export function GroupColumn(p: ColumnProps) {
       ) : (
         <div className="column-head">
           <h2>
-            {group.name} <span className="count">{refs.length}</span>
+            {group.name}{" "}
+            <span className="count" title={hidden ? `${hidden} hidden by the filter` : undefined}>
+              {hidden ? `${refs.length} of ${all.length}` : all.length}
+            </span>
           </h2>
           {!unsorted && (
             <div className="column-tools">
@@ -70,7 +76,15 @@ export function GroupColumn(p: ColumnProps) {
           )}
         </div>
       )}
-      {refs.length === 0 && <p className="empty">Drop or move cards here</p>}
+      {refs.length === 0 && (
+        <p className="empty">
+          {all.length === 0
+            ? "Drop or move cards here"
+            : p.filter === "scheduled"
+              ? "Nothing here is scheduled yet"
+              : "Everything here is scheduled"}
+        </p>
+      )}
       {refs.map((r) => (
         <ReferenceCard
           key={r.id}

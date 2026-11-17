@@ -178,6 +178,8 @@ button.more-toggle { align-self: flex-start; padding: 0; font-size: 0.88rem; }
 .ref-tab:hover { border-color: var(--ink); color: var(--ink); }
 .ref-tab.active { background: var(--ink); border-color: var(--ink); color: #fff; }
 .tab-count { opacity: 0.7; margin-left: 2px; }
+.saved .schedule-filter { display: flex; width: 100%; margin: 6px 0 0; }
+.saved .schedule-filter button { flex: 1 1 auto; padding: 5px 4px; }
 .tab-summary { font-size: 0.8rem; color: var(--muted); margin: 6px 0 2px; min-height: 1em; }
 
 .ref { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line); }

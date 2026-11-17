@@ -1,9 +1,10 @@
-# Builds the three Travel Folio prototypes and publishes them, plus the
+# Builds the Travel Folio prototypes and publishes them, plus the
 # landing page, as one GitHub Pages site:
-#   /          -> landing/index.html
-#   /model-a/  -> model-a-collection
-#   /model-b/  -> model-b-timeline
-#   /model-c/  -> model-c-location
+#   /           -> landing/index.html
+#   /prototype/ -> prototype (integrated Travel Folio)
+#   /model-a/   -> model-a-collection
+#   /model-b/   -> model-b-timeline
+#   /model-c/   -> model-c-location
 name: Deploy to GitHub Pages
 
 # Run on every push to main, and allow manual runs from the Actions tab.
@@ -48,11 +49,16 @@ jobs:
         working-directory: model-c-location
         run: npm ci && npm run build
 
-      # Combine the landing page and the three build outputs into one folder.
+      - name: Build integrated prototype
+        working-directory: prototype
+        run: npm ci && npm run build
+
+      # Combine the landing page and each build output into one folder.
       - name: Assemble site
         run: |
           mkdir -p site
           cp landing/index.html site/
+          cp -r prototype/dist site/prototype
           cp -r model-a-collection/dist site/model-a
           cp -r model-b-timeline/dist site/model-b
           cp -r model-c-location/dist site/model-c
