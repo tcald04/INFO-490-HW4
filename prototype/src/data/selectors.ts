@@ -1,5 +1,5 @@
-import { datesBetween } from "../lib/dates";
-import { type Activity, type RefKind, type Reference, type Trip, UNSORTED_ID } from "./types";
+import { datesBetween, rangeLabel, toMinutes } from "../lib/dates";
+import { type Activity, type RefKind, type Reference, type Timing, type Trip, UNSORTED_ID } from "./types";
 
 export const tripDays = (t: Trip) => datesBetween(t.startDate, t.endDate);
 
@@ -21,6 +21,40 @@ export function activitiesOn(t: Trip, date: string) {
     fixed: all.filter((a) => !isFlexible(a)).sort(byTime),
     flexible: all.filter(isFlexible),
   };
+}
+
+export const timingOf = (a: Activity): Timing =>
+  a.time && a.endTime ? { start: a.time, end: a.endTime } : null;
+
+export const whenLabel = (a: Activity) => (a.time && a.endTime ? rangeLabel(a.time, a.endTime) : "Flexible");
+
+// Fixed activities on `date` whose time range overlaps start–end (touching ends don't count).
+export function overlapping(t: Trip, date: string, timing: Timing, exceptId?: string): Activity[] {
+  if (!timing) return [];
+  const s = toMinutes(timing.start);
+  const e = toMinutes(timing.end);
+  return t.activities.filter(
+    (a) =>
+      a.id !== exceptId &&
+      a.date === date &&
+      a.time &&
+      a.endTime &&
+      toMinutes(a.time) < e &&
+      s < toMinutes(a.endTime),
+  ).sort(byTime);
+}
+
+export const overlapsOf = (t: Trip, a: Activity) => overlapping(t, a.date, timingOf(a), a.id);
+
+// For the scheduling panel's live warning: titles a proposed time would clash with.
+export const clashTitles = (t: Trip, exceptId?: string) => (date: string, timing: Timing) =>
+  overlapping(t, date, timing, exceptId).map((a) => t.references[a.referenceId]?.title ?? "another activity");
+
+// Number of activities on each day that overlap another one.
+export function overlapCounts(t: Trip): Record<string, number> {
+  return Object.fromEntries(
+    tripDays(t).map((d) => [d, t.activities.filter((a) => a.date === d && overlapsOf(t, a).length > 0).length]),
+  );
 }
 
 export function dayCounts(t: Trip): Record<string, number> {

@@ -1,9 +1,9 @@
 import { type ReactNode, useState } from "react";
 import { SchedulePanel } from "../../components/SchedulePanel";
-import { activityFor, refsInGroup, tripDays } from "../../data/selectors";
+import { activityFor, clashTitles, refsInGroup, tripDays, whenLabel } from "../../data/selectors";
 import { useStore } from "../../data/StoreProvider";
-import { KIND_ICON, type Reference, type Trip } from "../../data/types";
-import { dayLabel, timeLabel } from "../../lib/dates";
+import { KIND_ICON, type Reference, type Timing, type Trip } from "../../data/types";
+import { dayLabel } from "../../lib/dates";
 import { hrefFor } from "../../lib/route";
 
 const ALL = "__all";
@@ -21,7 +21,7 @@ export function ReferenceSidebar({
   days: string[];
   dayCounts: Record<string, number>;
   defaultDay: string;
-  onSchedule: (refId: string, date: string, time: string | null) => void;
+  onSchedule: (refId: string, date: string, timing: Timing) => void;
 }) {
   const store = useStore();
   const [tab, setTab] = useState(ALL);
@@ -90,9 +90,10 @@ export function ReferenceSidebar({
             defaultDay={defaultDay}
             submitLabel={(d) => `Add to ${dayLabel(d)}`}
             onCancel={() => setAddingId(null)}
-            onSubmit={(date, time) => {
+            overlapsFor={clashTitles(trip)}
+            onSubmit={(date, timing) => {
               setAddingId(null);
-              onSchedule(r.id, date, time);
+              onSchedule(r.id, date, timing);
             }}
           />
         </SidebarRow>
@@ -128,7 +129,7 @@ function SidebarRow({
       {a ? (
         <div className="ref-status">
           <span className="mini-day" title={`Scheduled ${dayLabel(a.date)}`}>
-            <i aria-hidden /> D{dayIndex + 1} · {dayLabel(a.date)} · {a.time ? timeLabel(a.time) : "Flexible"}
+            <i aria-hidden /> D{dayIndex + 1} · {dayLabel(a.date)} · {whenLabel(a)}
           </span>
           <button className="link small" onClick={() => onShow(a.id, a.date)}>
             Show

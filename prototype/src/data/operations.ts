@@ -3,7 +3,7 @@
 
 import { datesBetween } from "../lib/dates";
 import { activityFor } from "./selectors";
-import { type Activity, type AppData, type RefKind, type Reference, type Trip, UNSORTED_ID } from "./types";
+import { type Activity, type AppData, type RefKind, type Reference, type Timing, type Trip, UNSORTED_ID } from "./types";
 
 let counter = 0;
 export const uid = (prefix: string) => `${prefix}${Date.now().toString(36)}${(counter++).toString(36)}`;
@@ -74,27 +74,24 @@ export function deleteGroup(t: Trip, id: string, mode: "move" | "delete"): Trip 
 
 // ---------- activities ----------
 
+export const timingFields = (timing: Timing) => ({ time: timing?.start ?? null, endTime: timing?.end ?? null });
+
 // One activity per reference: scheduling an already-scheduled reference updates it instead.
-export function scheduleReference(t: Trip, refId: string, date: string, time: string | null): [Trip, string] {
+export function scheduleReference(t: Trip, refId: string, date: string, timing: Timing): [Trip, string] {
   const existing = activityFor(t, refId);
-  if (existing) return [updateActivity(t, existing.id, { date, time }), existing.id];
-  const activity: Activity = { id: uid("a"), date, time, referenceId: refId };
+  if (existing) return [updateActivity(t, existing.id, { date, ...timingFields(timing) }), existing.id];
+  const activity: Activity = { id: uid("a"), date, ...timingFields(timing), referenceId: refId };
   return [touch({ ...t, activities: [...t.activities, activity] }), activity.id];
 }
 
-export function updateActivity(t: Trip, id: string, patch: Partial<Pick<Activity, "date" | "time">>): Trip {
+export function updateActivity(t: Trip, id: string, patch: Partial<Pick<Activity, "date" | "time" | "endTime">>): Trip {
   return touch({ ...t, activities: t.activities.map((a) => (a.id === id ? { ...a, ...patch } : a)) });
 }
 
 // Saves a new reference and schedules it in one step (the itinerary's "New activity").
-export function createAndSchedule(
-  t: Trip,
-  input: ReferenceInput,
-  date: string,
-  time: string | null,
-): [Trip, string, string] {
+export function createAndSchedule(t: Trip, input: ReferenceInput, date: string, timing: Timing): [Trip, string, string] {
   const [withRef, refId] = addReference(t, input);
-  const [next, activityId] = scheduleReference(withRef, refId, date, time);
+  const [next, activityId] = scheduleReference(withRef, refId, date, timing);
   return [next, refId, activityId];
 }
 

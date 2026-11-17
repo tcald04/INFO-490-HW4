@@ -1,19 +1,22 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { dayLabel } from "../lib/dates";
+import type { Timing } from "../data/types";
+import { addMinutes, DEFAULT_DURATION, dayLabel } from "../lib/dates";
+import { TimeRange, validRange } from "./TimeRange";
 
-// Model B's highlighted scheduling panel, shared by the Itinerary sidebar and the
-// References page's "Manage schedule" dialog: large day buttons with planned counts,
-// a Flexible / Fixed time choice, and one clear confirm button.
+// Model B's highlighted scheduling panel, shared by the Itinerary sidebar, "New activity",
+// and the References page's "Manage schedule" dialog: large day buttons with planned counts,
+// a Flexible / Fixed time choice with a start–end range, and one clear confirm button.
 export function SchedulePanel({
   id,
   heading,
   days,
   dayCounts,
   defaultDay,
-  initialTime = null,
+  initialTiming = null,
   submitLabel,
   onSubmit,
   onCancel,
+  overlapsFor,
   canSubmit = true,
   takeFocus = true,
   children,
@@ -23,18 +26,23 @@ export function SchedulePanel({
   days: string[];
   dayCounts: Record<string, number>;
   defaultDay: string;
-  initialTime?: string | null;
+  initialTiming?: Timing;
   submitLabel: (date: string) => string;
-  onSubmit: (date: string, time: string | null) => void;
+  onSubmit: (date: string, timing: Timing) => void;
   onCancel: () => void;
+  overlapsFor?: (date: string, timing: Timing) => string[]; // titles it would clash with
   canSubmit?: boolean;
   takeFocus?: boolean; // false when a form field above the panel should get focus instead
   children?: ReactNode;
 }) {
   const [date, setDate] = useState(defaultDay);
-  const [fixed, setFixed] = useState(initialTime !== null);
-  const [time, setTime] = useState(initialTime ?? "19:00");
+  const [fixed, setFixed] = useState(initialTiming !== null);
+  const [start, setStart] = useState(initialTiming?.start ?? "19:00");
+  const [end, setEnd] = useState(initialTiming?.end ?? addMinutes("19:00", DEFAULT_DURATION));
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const timing: Timing = fixed ? { start, end } : null;
+  const valid = !fixed || validRange(start, end);
+  const clashes = valid && overlapsFor ? overlapsFor(date, timing) : [];
 
   // Move keyboard focus into the panel when it opens.
   useEffect(() => {
@@ -77,12 +85,24 @@ export function SchedulePanel({
         </button>
       </div>
       {fixed ? (
-        <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Time" />
+        <TimeRange
+          start={start}
+          end={end}
+          onChange={(s, e) => {
+            setStart(s);
+            setEnd(e);
+          }}
+        />
       ) : (
         <span className="hint">No time needed — it'll go under “Anytime today”.</span>
       )}
+      {clashes.length > 0 && (
+        <p className="overlap-hint" role="status">
+          ⚠ Overlaps {clashes.map((c) => `“${c}”`).join(", ")} — you can still add it.
+        </p>
+      )}
       <div className="form-actions">
-        <button type="button" className="primary" onClick={() => onSubmit(date, fixed ? time : null)} disabled={!canSubmit || (fixed && !time)}>
+        <button type="button" className="primary" onClick={() => onSubmit(date, timing)} disabled={!canSubmit || !valid}>
           {submitLabel(date)}
         </button>
         <button type="button" className="ghost" onClick={onCancel}>

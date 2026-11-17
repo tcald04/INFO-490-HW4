@@ -24,9 +24,13 @@ export interface Group {
 export interface Activity {
   id: string;
   date: string; // YYYY-MM-DD, always within the trip's dates
-  time: string | null; // "HH:MM" or null
+  time: string | null; // start "HH:MM", or null when flexible
+  endTime: string | null; // "HH:MM" after time on the same day; null when flexible
   referenceId: string;
 }
+
+// How an activity is timed: a start–end range, or null for flexible.
+export type Timing = { start: string; end: string } | null;
 
 export interface Trip {
   id: string;

@@ -2,13 +2,13 @@ import { useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { SchedulePanel } from "../../components/SchedulePanel";
 import { inferKind, type ReferenceInput } from "../../data/operations";
-import { dayCounts, tripDays } from "../../data/selectors";
-import { KIND_ICON, KIND_LABEL, KINDS, type RefKind, type Trip, UNSORTED_ID } from "../../data/types";
-import { dayLabel } from "../../lib/dates";
+import { clashTitles, dayCounts, tripDays } from "../../data/selectors";
+import { KIND_ICON, KIND_LABEL, KINDS, type RefKind, type Timing, type Trip, UNSORTED_ID } from "../../data/types";
+import { addMinutes, DEFAULT_DURATION, dayLabel } from "../../lib/dates";
 
 export interface NewActivityPreset {
   date: string;
-  time: string | null; // set when opened from an empty hour in the Hourly Calendar
+  start: string | null; // set when opened from empty space in the Hourly Calendar
 }
 
 // Creates a reference and schedules it in one step. Only the title and day are needed;
@@ -21,7 +21,7 @@ export function NewActivityDialog({
 }: {
   trip: Trip;
   preset: NewActivityPreset;
-  onCreate: (input: ReferenceInput, date: string, time: string | null) => void;
+  onCreate: (input: ReferenceInput, date: string, timing: Timing) => void;
   onClose: () => void;
 }) {
   const [title, setTitle] = useState("");
@@ -94,14 +94,15 @@ export function NewActivityDialog({
         days={tripDays(trip)}
         dayCounts={dayCounts(trip)}
         defaultDay={preset.date}
-        initialTime={preset.time}
+        initialTiming={preset.start ? { start: preset.start, end: addMinutes(preset.start, DEFAULT_DURATION) } : null}
+        overlapsFor={clashTitles(trip)}
         takeFocus={false}
         canSubmit={!!title.trim()}
         submitLabel={(d) => `Add to ${dayLabel(d)}`}
         onCancel={onClose}
-        onSubmit={(date, time) => {
+        onSubmit={(date, timing) => {
           const u = url.trim() || undefined;
-          onCreate({ title: title.trim(), description: description.trim(), url: u, kind: shownKind, groupId }, date, time);
+          onCreate({ title: title.trim(), description: description.trim(), url: u, kind: shownKind, groupId }, date, timing);
           onClose();
         }}
       >

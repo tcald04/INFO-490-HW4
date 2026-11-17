@@ -1,19 +1,29 @@
 // Trip actions used by the pages: each applies a pure operation, records it for
 // undo/redo, and gives the confirmation (toast + temporary highlight).
 
-import { dayLabel, timeLabel } from "../lib/dates";
+import { dayLabel, rangeLabel } from "../lib/dates";
 import * as ops from "./operations";
-import { activityFor, activityView, groupName } from "./selectors";
+import { activityFor, activityView, groupName, overlapsOf } from "./selectors";
 import { useStore } from "./StoreProvider";
-import type { Activity, Reference } from "./types";
+import type { Activity, Reference, Timing, Trip } from "./types";
 
 export type TripActions = ReturnType<typeof useTripActions>;
+
+const howLabel = (timing: Timing) => (timing ? `at ${rangeLabel(timing.start, timing.end)}` : "as flexible (no set time)");
 
 export function useTripActions(tripId: string) {
   const store = useStore();
   const trip = () => store.getTrip(tripId)!;
   const q = (s: string) => `“${s}”`;
   const toast = (message: string, goToDay?: string) => store.showToast({ message, tripId, action: "undo", goToDay });
+  // Mentions a clash in the confirmation, so an accidental overlap is noticed right away.
+  const clash = (t: Trip, activityId: string) => {
+    const a = t.activities.find((x) => x.id === activityId);
+    const others = a ? overlapsOf(t, a) : [];
+    if (!others.length) return "";
+    const first = activityView(t, others[0]).title;
+    return ` · ⚠ overlaps ${q(first)}${others.length > 1 ? ` +${others.length - 1}` : ""}`;
+  };
 
   return {
     // ---------- references ----------
@@ -89,12 +99,12 @@ export function useTripActions(tripId: string) {
 
     // mode "add": from an "Add to itinerary" button — never creates a duplicate.
     // mode "update": from "Manage schedule" — moves the existing activity if there is one.
-    schedule(refId: string, date: string, time: string | null, mode: "add" | "update", fromReferences = false) {
+    schedule(refId: string, date: string, timing: Timing, mode: "add" | "update", fromReferences = false) {
       const t = trip();
       const r = t.references[refId];
       const existing = activityFor(t, refId);
       if (!r || (existing && mode === "add")) return;
-      const [next, activityId] = ops.scheduleReference(t, refId, date, time);
+      const [next, activityId] = ops.scheduleReference(t, refId, date, timing);
       store.commit(tripId, next, {
         label: `${existing ? "Reschedule" : "Schedule"} ${q(r.title)}`,
         activityId,
@@ -104,12 +114,11 @@ export function useTripActions(tripId: string) {
       // Jump the itinerary to the destination day so the card itself confirms the change.
       store.setSelectedDay(tripId, date);
       store.flash({ activityId, refId, label: existing ? "✓ Updated" : "✓ Just added" });
-      const how = time ? `at ${timeLabel(time)}` : "as flexible (no set time)";
       const stays = `still in ${groupName(t, r.groupId)}`;
       toast(
-        existing
-          ? `Rescheduled ${q(r.title)} to ${dayLabel(date)} ${how} · ${stays}`
-          : `Added ${q(r.title)} to ${dayLabel(date)} ${how} · ${stays}`,
+        (existing
+          ? `Rescheduled ${q(r.title)} to ${dayLabel(date)} ${howLabel(timing)} · ${stays}`
+          : `Added ${q(r.title)} to ${dayLabel(date)} ${howLabel(timing)} · ${stays}`) + clash(next, activityId),
         fromReferences ? date : undefined,
       );
     },
@@ -118,29 +127,31 @@ export function useTripActions(tripId: string) {
       if (date === a.date) return;
       const t = trip();
       const { title } = activityView(t, a);
-      store.commit(tripId, ops.updateActivity(t, a.id, { date }), {
+      const next = ops.updateActivity(t, a.id, { date });
+      store.commit(tripId, next, {
         label: `Move ${q(title)} to ${dayLabel(date)}`,
         activityId: a.id,
         dateBefore: a.date,
         dateAfter: date,
       });
       store.flash({ activityId: a.id, label: "✓ Moved here" });
-      toast(`Moved ${q(title)} from ${dayLabel(a.date)} to ${dayLabel(date)}`, date);
+      toast(`Moved ${q(title)} from ${dayLabel(a.date)} to ${dayLabel(date)}${clash(next, a.id)}`, date);
     },
 
-    setActivityTime(a: Activity, time: string | null) {
+    setActivityTiming(a: Activity, timing: Timing) {
       const t = trip();
       const { title } = activityView(t, a);
-      store.commit(tripId, ops.updateActivity(t, a.id, { time }), {
-        label: time ? `Fix ${q(title)} at ${timeLabel(time)}` : `Make ${q(title)} flexible`,
+      const next = ops.updateActivity(t, a.id, ops.timingFields(timing));
+      store.commit(tripId, next, {
+        label: timing ? `Set ${q(title)} to ${rangeLabel(timing.start, timing.end)}` : `Make ${q(title)} flexible`,
         activityId: a.id,
         dateBefore: a.date,
         dateAfter: a.date,
       });
       store.flash({ activityId: a.id, label: "✓ Updated" });
       toast(
-        time
-          ? `${q(title)} is now fixed at ${timeLabel(time)}`
+        timing
+          ? `${q(title)} is now ${rangeLabel(timing.start, timing.end)}${clash(next, a.id)}`
           : `${q(title)} is now flexible — anytime on ${dayLabel(a.date)}`,
       );
     },
@@ -160,14 +171,16 @@ export function useTripActions(tripId: string) {
     },
 
     // Itinerary "New activity": saves a reference and schedules it as one undoable step.
-    createActivity(input: ops.ReferenceInput, date: string, time: string | null) {
+    createActivity(input: ops.ReferenceInput, date: string, timing: Timing) {
       const t = trip();
-      const [next, refId, activityId] = ops.createAndSchedule(t, input, date, time);
+      const [next, refId, activityId] = ops.createAndSchedule(t, input, date, timing);
       store.commit(tripId, next, { label: `Add ${q(input.title)}`, activityId, dateBefore: date, dateAfter: date });
       store.setSelectedDay(tripId, date);
       store.flash({ activityId, refId, label: "✓ Just added" });
-      const how = time ? `at ${timeLabel(time)}` : "as flexible (no set time)";
-      toast(`Added ${q(input.title)} to ${dayLabel(date)} ${how} · saved in ${groupName(t, next.references[refId].groupId)}`);
+      toast(
+        `Added ${q(input.title)} to ${dayLabel(date)} ${howLabel(timing)} · saved in ${groupName(t, next.references[refId].groupId)}` +
+          clash(next, activityId),
+      );
     },
   };
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTripActions } from "../../data/actions";
-import { dayCounts, tripDays } from "../../data/selectors";
+import { dayCounts, overlapCounts, tripDays } from "../../data/selectors";
 import { useStore } from "../../data/StoreProvider";
 import type { Trip } from "../../data/types";
 import { dayLabel } from "../../lib/dates";
@@ -20,12 +20,13 @@ export function ItineraryPage({ trip }: { trip: Trip }) {
   const days = tripDays(trip);
   const selectedDay = store.selectedDay(trip.id, days);
   const counts = dayCounts(trip);
+  const overlaps = overlapCounts(trip);
   const highlight = store.highlight?.activityId ? store.highlight : null;
   const cardActions: CardActions = {
     trip,
     days,
     moveActivity: actions.moveActivity,
-    setActivityTime: actions.setActivityTime,
+    setActivityTiming: actions.setActivityTiming,
     unschedule: actions.unschedule,
   };
 
@@ -38,7 +39,7 @@ export function ItineraryPage({ trip }: { trip: Trip }) {
             {dayLabel(days[0])} – {dayLabel(days[days.length - 1])} · {days.length} {days.length === 1 ? "day" : "days"}
           </p>
         </div>
-        <button className="primary new-activity" onClick={() => setNewActivity({ date: selectedDay, time: null })}>
+        <button className="primary new-activity" onClick={() => setNewActivity({ date: selectedDay, start: null })}>
           + New activity
         </button>
         <div className="view-toggle" role="tablist" aria-label="Itinerary view">
@@ -68,7 +69,10 @@ export function ItineraryPage({ trip }: { trip: Trip }) {
             >
               <span className="day-num">Day {i + 1}</span>
               <span>{dayLabel(d)}</span>
-              <span className="day-count">{count === 0 ? "open" : `${count} planned`}</span>
+              <span className="day-count">
+                {count === 0 ? "open" : `${count} planned`}
+                {overlaps[d] > 0 && <span className="day-overlap"> · ⚠ {overlaps[d]} overlap</span>}
+              </span>
             </button>
           );
         })}
@@ -83,7 +87,7 @@ export function ItineraryPage({ trip }: { trip: Trip }) {
               selectedDay={selectedDay}
               highlight={highlight}
               actions={cardActions}
-              onNewActivity={(date) => setNewActivity({ date, time: null })}
+              onNewActivity={(date) => setNewActivity({ date, start: null })}
             />
           ) : (
             <HourlyCalendar
@@ -92,7 +96,7 @@ export function ItineraryPage({ trip }: { trip: Trip }) {
               day={selectedDay}
               highlight={highlight}
               actions={cardActions}
-              onNewActivity={(time) => setNewActivity({ date: selectedDay, time })}
+              onNewActivity={(start) => setNewActivity({ date: selectedDay, start })}
             />
           )}
         </section>
@@ -101,7 +105,7 @@ export function ItineraryPage({ trip }: { trip: Trip }) {
           days={days}
           dayCounts={counts}
           defaultDay={selectedDay}
-          onSchedule={(refId, date, time) => actions.schedule(refId, date, time, "add")}
+          onSchedule={(refId, date, timing) => actions.schedule(refId, date, timing, "add")}
         />
       </div>
 

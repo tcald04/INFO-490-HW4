@@ -14,6 +14,8 @@
   --sched: #1f7a4d;
   --sched-soft: #e2f3ea;
   --danger: #b3261e;
+  --warn: #e0a100;
+  --warn-ink: #8a5a00;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--ink);
   background: var(--bg);

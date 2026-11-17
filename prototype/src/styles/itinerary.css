@@ -4,16 +4,15 @@
 .itin-head > div:first-child { margin-right: auto; }
 .itin-head button.new-activity { padding: 8px 14px; font-weight: 600; }
 
+.time-range { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.range-error, .overlap-hint { font-size: 0.8rem; color: var(--warn-ink); }
+.overlap-hint { margin: 0; background: #fff6e0; border-radius: 6px; padding: 6px 9px; }
+
 /* New-activity entry points */
 .itin-page .day-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .itin-page .day-head h2 { margin: 0; }
 button.day-add { font-size: 0.82rem; padding: 3px 10px; }
-.empty-hour {
-  width: 100%; min-height: 32px; border: 1px dashed transparent; border-radius: 6px; background: transparent;
-  color: transparent; font-size: 0.8rem; text-align: left; padding: 0 8px;
-}
-.empty-hour:hover, .empty-hour:focus-visible { border-color: var(--accent); background: var(--fixed-bg); color: var(--accent); }
-@media (hover: none) { .empty-hour { color: #9aa0a8; } }
+@media (hover: none) { .slot { color: #9aa0a8; } }
 .optional, .muted-inline { font-weight: 400; color: var(--muted); }
 .muted-inline { font-size: 0.8rem; margin-left: 4px; }
 button.more-toggle { align-self: flex-start; padding: 0; font-size: 0.88rem; }
@@ -67,14 +66,61 @@ button.more-toggle { align-self: flex-start; padding: 0; font-size: 0.88rem; }
 .time-pick { display: flex; gap: 6px; }
 .time-pick button, button.add { border: 1px solid var(--accent); color: var(--accent); background: var(--panel); border-radius: 6px; padding: 4px 10px; }
 
-/* Hourly calendar */
+/* Hourly calendar: a time grid where block height follows duration */
 .anytime { border: 1.5px dashed var(--flex); border-radius: 8px; padding: 4px 10px 8px; margin-bottom: 14px; background: #fcfefd; }
 .anytime h3 { color: var(--flex); }
-.grid { border-top: 1px solid var(--line); }
-.hour { display: grid; grid-template-columns: 70px 1fr; border-bottom: 1px solid var(--line); min-height: 40px; }
-.hour-label { font-size: 0.8rem; color: var(--muted); padding: 6px 8px 0 0; text-align: right; border-right: 1px solid var(--line); }
-.hour-slot { padding: 4px 8px; }
-.hour-slot .card { margin: 2px 0; }
+.timegrid { position: relative; display: grid; grid-template-columns: 64px 1fr; border-top: 1px solid var(--line); }
+.time-labels { position: relative; border-right: 1px solid var(--line); }
+.time-labels span { position: absolute; right: 8px; transform: translateY(-50%); font-size: 0.75rem; color: var(--muted); background: var(--panel); padding: 0 2px; }
+.time-labels span:first-child { transform: none; }
+.time-area { position: relative; }
+.hour-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+
+/* Half-hour targets: invisible until hovered or focused */
+.slot {
+  position: absolute; left: 0; right: 0; z-index: 1; border: 1px dashed transparent; background: transparent;
+  border-radius: 6px; padding: 0 8px; text-align: left; color: transparent; font-size: 0.78rem;
+}
+.slot:hover, .slot:focus-visible { border-color: var(--accent); background: var(--fixed-bg); color: var(--accent); }
+
+.block {
+  position: absolute; z-index: 2; overflow: hidden; text-align: left;
+  display: flex; flex-direction: column; gap: 1px; padding: 3px 7px;
+  background: var(--fixed-bg); border: 1px solid #c9d5f6; border-left: 4px solid var(--fixed); border-radius: 6px;
+  color: var(--ink); font-size: 0.8rem; line-height: 1.25;
+}
+.block:hover { border-color: var(--fixed); }
+.block.open { box-shadow: 0 0 0 2px var(--fixed); z-index: 3; }
+.block.short { flex-direction: row; gap: 6px; align-items: center; padding-top: 1px; padding-bottom: 1px; }
+.block-time { font-size: 0.72rem; font-weight: 600; color: var(--fixed); white-space: nowrap; }
+.block-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.block.flash { animation: flash 3s ease-out; }
+.block-badge { position: absolute; top: 3px; right: 4px; font-size: 0.68rem; padding: 1px 6px; }
+
+/* Overlap: amber edge and marker — noticeable, but nothing blocks or interrupts */
+.block.clash { border-left-color: var(--warn); }
+.block.clash .block-time { color: var(--warn-ink); }
+.overlap-note { font-size: 0.78rem; color: var(--warn-ink); margin-top: 2px; }
+.overlap-link {
+  border: 0; background: none; padding: 0; color: inherit; font: inherit;
+  text-decoration: underline dotted; text-underline-offset: 2px;
+}
+.overlap-link:hover { text-decoration-style: solid; }
+.day-overlap { color: var(--warn-ink); }
+
+/* Pop-up editor beside a calendar block */
+.popover {
+  position: absolute; z-index: 4; width: min(330px, calc(100% - 16px));
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18); padding: 10px 12px; outline: none;
+}
+.popover-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.popover-head > div { display: flex; flex-direction: column; }
+.popover-detail { margin: 6px 0 0; display: block; }
+.popover .card-menu { padding: 8px 0 0; margin-top: 8px; }
+@media (max-width: 600px) {
+  .popover { left: 8px !important; right: auto !important; }
+}
 
 /* Reference sidebar */
 .saved-head { display: flex; justify-content: space-between; align-items: baseline; }

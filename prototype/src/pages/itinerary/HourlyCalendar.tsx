@@ -1,8 +1,14 @@
-import { activitiesOn } from "../../data/selectors";
+import { useEffect, useRef, useState } from "react";
+import { activitiesOn, activityView, overlapsOf, whenLabel } from "../../data/selectors";
 import type { Highlight } from "../../data/StoreProvider";
-import type { Trip } from "../../data/types";
-import { dayLabel, timeLabel } from "../../lib/dates";
-import { ActivityCard, type CardActions } from "./ActivityCard";
+import { type Activity, KIND_ICON, type Trip } from "../../data/types";
+import { dayLabel, fromMinutes, timeLabel, toMinutes } from "../../lib/dates";
+import { layoutColumns, type Placement } from "../../lib/layout";
+import { ActivityCard, ActivityEditor, type CardActions, OverlapNote } from "./ActivityCard";
+
+const PX_PER_MIN = 0.9; // 54px per hour
+const SLOT = 30; // clicking empty space snaps to half hours
+const MIN_BLOCK = 24; // px, so short activities stay readable
 
 export function HourlyCalendar({
   trip,
@@ -17,14 +23,24 @@ export function HourlyCalendar({
   day: string;
   highlight: Highlight | null;
   actions: CardActions;
-  onNewActivity: (time: string) => void;
+  onNewActivity: (start: string) => void;
 }) {
   const { fixed, flexible } = activitiesOn(trip, day);
   const index = days.indexOf(day);
+  const [openId, setOpenId] = useState<string | null>(null);
   const hl = (id: string) => (highlight?.activityId === id ? highlight : null);
-  // 8:00 – 23:00, extended earlier if something is fixed before 8 so it never disappears.
-  const first = Math.min(8, ...fixed.map((a) => Number(a.time!.slice(0, 2))));
-  const hours = Array.from({ length: 24 - first }, (_, i) => i + first);
+  // 8:00 – midnight, extended earlier if something starts before 8 so it never disappears.
+  const firstHour = Math.min(8, ...fixed.map((a) => Math.floor(toMinutes(a.time!) / 60)));
+  const dayStart = firstHour * 60;
+  const dayEnd = 24 * 60;
+  const y = (mins: number) => (mins - dayStart) * PX_PER_MIN;
+  const placements = layoutColumns(fixed.map((a) => ({ id: a.id, start: toMinutes(a.time!), end: toMinutes(a.endTime!) })));
+  const open = fixed.find((a) => a.id === openId);
+
+  useEffect(() => setOpenId(null), [day]);
+
+  const hours = Array.from({ length: 24 - firstHour }, (_, i) => i + firstHour);
+  const slots = Array.from({ length: (dayEnd - dayStart) / SLOT }, (_, i) => dayStart + i * SLOT);
 
   return (
     <div className="calendar">
@@ -41,28 +57,185 @@ export function HourlyCalendar({
         )}
       </section>
 
-      <div className="grid">
-        {hours.map((h) => {
-          const inHour = fixed.filter((a) => Number(a.time!.slice(0, 2)) === h);
-          const time = `${String(h).padStart(2, "0")}:00`;
-          return (
-            <div className="hour" key={h}>
-              <div className="hour-label">{timeLabel(time)}</div>
-              <div className="hour-slot">
-                {inHour.length === 0 ? (
-                  // An empty hour opens "New activity" with this day and time filled in.
-                  <button className="empty-hour" onClick={() => onNewActivity(time)}>
-                    <span>+ Add at {timeLabel(time)}</span>
-                  </button>
-                ) : (
-                  inHour.map((a) => <ActivityCard key={a.id} a={a} highlight={hl(a.id)} actions={actions} />)
-                )}
-              </div>
-            </div>
-          );
-        })}
+      <div className="timegrid" style={{ height: y(dayEnd) }}>
+        <div className="time-labels" aria-hidden>
+          {hours.map((h) => (
+            <span key={h} style={{ top: y(h * 60) }}>
+              {timeLabel(fromMinutes(h * 60))}
+            </span>
+          ))}
+        </div>
+        <div className="time-area">
+          {hours.map((h) => (
+            <div key={h} className="hour-line" style={{ top: y(h * 60) }} />
+          ))}
+          {/* Empty space: half-hour targets under the blocks open "New activity" at that time. */}
+          {slots.map((m) => (
+            <button
+              key={m}
+              className="slot"
+              style={{ top: y(m), height: SLOT * PX_PER_MIN }}
+              onClick={() => onNewActivity(fromMinutes(m))}
+              aria-label={`Add an activity at ${timeLabel(fromMinutes(m))}`}
+            >
+              <span>+ {timeLabel(fromMinutes(m))}</span>
+            </button>
+          ))}
+          {fixed.map((a) => (
+            <Block
+              key={a.id}
+              trip={trip}
+              a={a}
+              top={y(toMinutes(a.time!))}
+              height={Math.max(MIN_BLOCK, (toMinutes(a.endTime!) - toMinutes(a.time!)) * PX_PER_MIN)}
+              place={placements.get(a.id)!}
+              highlight={hl(a.id)}
+              open={openId === a.id}
+              onOpen={() => setOpenId(openId === a.id ? null : a.id)}
+            />
+          ))}
+          {open && (
+            <Popover
+              a={open}
+              actions={actions}
+              top={y(toMinutes(open.time!))}
+              height={Math.max(MIN_BLOCK, (toMinutes(open.endTime!) - toMinutes(open.time!)) * PX_PER_MIN)}
+              place={placements.get(open.id)!}
+              onClose={() => setOpenId(null)}
+            />
+          )}
+        </div>
       </div>
-      {fixed.length === 0 && <p className="muted center">No fixed-time plans on this day.</p>}
+      {fixed.length === 0 && <p className="muted center">No fixed-time plans on this day. Click a time to add one.</p>}
+    </div>
+  );
+}
+
+function Block({
+  trip,
+  a,
+  top,
+  height,
+  place,
+  highlight,
+  open,
+  onOpen,
+}: {
+  trip: Trip;
+  a: Activity;
+  top: number;
+  height: number;
+  place: Placement;
+  highlight: Highlight | null;
+  open: boolean;
+  onOpen: () => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const view = activityView(trip, a);
+  const clash = overlapsOf(trip, a).length > 0;
+
+  useEffect(() => {
+    if (!highlight) return;
+    const frame = requestAnimationFrame(() => ref.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
+    return () => cancelAnimationFrame(frame);
+  }, [highlight]);
+
+  return (
+    <button
+      ref={ref}
+      id={`act-${a.id}`}
+      className={`block ${clash ? "clash" : ""} ${highlight ? "flash" : ""} ${open ? "open" : ""} ${height < 40 ? "short" : ""}`}
+      style={{
+        top,
+        height,
+        left: `calc(${(place.col / place.cols) * 100}% + 2px)`,
+        width: `calc(${(place.span / place.cols) * 100}% - 4px)`,
+      }}
+      aria-expanded={open}
+      aria-label={`${view.title}, ${whenLabel(a)}${clash ? ", overlaps another activity" : ""}`}
+      onClick={onOpen}
+    >
+      <span className="block-time">
+        {clash && <span aria-hidden>⚠ </span>}
+        {whenLabel(a)}
+      </span>
+      <span className="block-title">
+        {KIND_ICON[view.kind]} {view.title}
+      </span>
+      {highlight && <span className="just-changed block-badge">{highlight.label}</span>}
+    </button>
+  );
+}
+
+// Pop-up beside the block with Model B's edit controls.
+function Popover({
+  a,
+  actions,
+  top,
+  height,
+  place,
+  onClose,
+}: {
+  a: Activity;
+  actions: CardActions;
+  top: number;
+  height: number;
+  place: Placement;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const view = activityView(actions.trip, a);
+  const leftEdge = place.col / place.cols;
+  const rightEdge = (place.col + place.span) / place.cols;
+  // Beside the block when there's room on one side, otherwise just below it.
+  const style =
+    rightEdge <= 0.5
+      ? { top, left: `calc(${rightEdge * 100}% + 8px)` }
+      : leftEdge >= 0.5
+        ? { top, right: `calc(${(1 - leftEdge) * 100}% + 8px)` }
+        : { top: top + height + 6, left: `calc(${leftEdge * 100}% + 8px)` };
+
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+  }, [a.id]);
+
+  // Clicking anywhere outside closes it (its own block toggles it instead).
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!ref.current?.contains(target) && !target.closest(`#act-${a.id}`)) closeRef.current();
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [a.id]);
+
+  return (
+    <div
+      ref={ref}
+      className="popover"
+      style={style}
+      role="dialog"
+      aria-label={view.title}
+      tabIndex={-1}
+      onKeyDown={(e) => e.key === "Escape" && onClose()}
+    >
+      <div className="popover-head">
+        <div>
+          <strong>
+            {KIND_ICON[view.kind]} {view.title}
+          </strong>
+          <span className="detail">{whenLabel(a)}</span>
+        </div>
+        <button className="icon-btn" aria-label="Close" onClick={onClose}>
+          ×
+        </button>
+      </div>
+      {view.detail && <p className="detail popover-detail">{view.detail}</p>}
+      <OverlapNote trip={actions.trip} a={a} />
+      <ActivityEditor key={`${a.time}-${a.endTime}`} a={a} actions={actions} />
     </div>
   );
 }

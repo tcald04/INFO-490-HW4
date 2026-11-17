@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { activityFor, groupName, refsInGroup } from "../../data/selectors";
+import { activityFor, groupName, refsInGroup, whenLabel } from "../../data/selectors";
 import { useStore } from "../../data/StoreProvider";
 import { type Activity, type Group, KIND_ICON, type Reference, type Trip, UNSORTED_ID } from "../../data/types";
-import { dayLabel, timeLabel } from "../../lib/dates";
+import { dayLabel } from "../../lib/dates";
 import { navigate } from "../../lib/route";
 
 const DRAG_KEY = "text/x-reference-id";
@@ -247,7 +247,7 @@ function CardBody({ trip, reference: r, activity }: { trip: Trip; reference: Ref
         <span className="chip">{groupName(trip, r.groupId)}</span>
         {activity ? (
           <span className="chip chip-scheduled">
-            📅 {dayLabel(activity.date)} · {activity.time ? timeLabel(activity.time) : "Flexible"}
+            📅 {dayLabel(activity.date)} · {whenLabel(activity)}
           </span>
         ) : (
           <span className="chip chip-saved">Not scheduled</span>
