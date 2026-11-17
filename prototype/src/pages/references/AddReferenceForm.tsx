@@ -12,7 +12,7 @@ export function AddReferenceForm({ groups, onAdd }: { groups: Group[]; onAdd: (i
 
   return (
     <form
-      className="add-ref-form"
+      className={`add-ref-form ${title || url || description ? "has-text" : ""}`}
       onSubmit={(e) => {
         e.preventDefault();
         if (!title.trim()) return;
@@ -24,20 +24,21 @@ export function AddReferenceForm({ groups, onAdd }: { groups: Group[]; onAdd: (i
       }}
     >
       <input
+        className="title-input"
         aria-label="Reference title"
         placeholder="Save a reference, e.g. Le Comptoir du Relais"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
       />
-      <input aria-label="URL (optional)" placeholder="URL (optional)" value={url} onChange={(e) => setUrl(e.target.value)} />
+      <input className="extra" aria-label="URL (optional)" placeholder="URL (optional)" value={url} onChange={(e) => setUrl(e.target.value)} />
       <input
-        className="wide"
+        className="wide extra"
         aria-label="Description (optional)"
         placeholder="Description (optional)"
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
-      <label className="inline-label">
+      <label className="inline-label extra">
         Group
         <select value={group} onChange={(e) => setGroupId(e.target.value)}>
           {groups.map((g) => (
@@ -47,7 +48,7 @@ export function AddReferenceForm({ groups, onAdd }: { groups: Group[]; onAdd: (i
           ))}
         </select>
       </label>
-      <button className="primary" type="submit" disabled={!title.trim()}>
+      <button className="primary save-btn" type="submit" disabled={!title.trim()}>
         + Save
       </button>
     </form>

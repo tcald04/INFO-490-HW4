@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import { ToastBar } from "./components/Toast";
+import { useStickyHeight } from "./lib/sticky";
 import { useStore } from "./data/StoreProvider";
 import { hrefFor, type Route, useRoute } from "./lib/route";
 import { ItineraryPage } from "./pages/itinerary/ItineraryPage";
@@ -36,6 +38,8 @@ export default function App() {
 
 function TopNav({ route, tripId, tripName }: { route: Route; tripId?: string; tripName?: string }) {
   const store = useStore();
+  const ref = useRef<HTMLElement>(null);
+  useStickyHeight(ref, "--nav-h");
   const labels = tripId ? store.historyLabels(tripId) : {};
   const link = (r: Route, label: string, disabled = false) =>
     disabled ? (
@@ -49,7 +53,7 @@ function TopNav({ route, tripId, tripName }: { route: Route; tripId?: string; tr
     );
 
   return (
-    <header className="topnav">
+    <header ref={ref} className="topnav">
       <a className="brand" href={hrefFor({ page: "trips" })}>
         <span className="brand-mark" aria-hidden>
           f

@@ -1,8 +1,20 @@
 /* References page: Model A's collection board, scoped so it doesn't clash with the itinerary's cards. */
 
+/* Sticky just below the top navigation, so a reference can be saved from anywhere on the board. */
 .add-ref-form {
   display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center;
   background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px;
+  position: sticky; top: calc(var(--nav-h, 0px) + 8px); z-index: 4;
+  box-shadow: 0 0 0 8px var(--bg), 0 6px 14px -6px rgba(0, 0, 0, 0.18);
+}
+.refs-page .card { scroll-margin-top: calc(var(--nav-h, 0px) + 90px); }
+/* On phones the sticky row shows just Title + Save until you start a reference. */
+@media (max-width: 700px) {
+  .add-ref-form { flex-wrap: wrap; }
+  .add-ref-form .title-input { flex: 1 1 0; min-width: 0; }
+  .add-ref-form:not(:focus-within):not(.has-text) > .extra { display: none; }
+  .add-ref-form .extra { flex: 1 1 100%; order: 2; }
+  .add-ref-form .save-btn { order: 1; }
 }
 .add-ref-form input { flex: 1 1 200px; }
 .add-ref-form input.wide { flex: 2 1 260px; }

@@ -6,6 +6,7 @@ import type { Trip } from "../../data/types";
 import { dayLabel } from "../../lib/dates";
 import type { CardActions } from "./ActivityCard";
 import { DailyList } from "./DailyList";
+import { DayStrip } from "./DayStrip";
 import { HourlyCalendar } from "./HourlyCalendar";
 import { NewActivityDialog, type NewActivityPreset } from "./NewActivityDialog";
 import { ReferenceSidebar } from "./ReferenceSidebar";
@@ -57,26 +58,13 @@ export function ItineraryPage({ trip }: { trip: Trip }) {
         </div>
       </div>
 
-      <nav className="day-tabs" aria-label="Trip days">
-        {days.map((d, i) => {
-          const count = counts[d];
-          return (
-            <button
-              key={d}
-              className={d === selectedDay ? "on" : ""}
-              aria-current={d === selectedDay ? "date" : undefined}
-              onClick={() => store.setSelectedDay(trip.id, d)}
-            >
-              <span className="day-num">Day {i + 1}</span>
-              <span>{dayLabel(d)}</span>
-              <span className="day-count">
-                {count === 0 ? "open" : `${count} planned`}
-                {overlaps[d] > 0 && <span className="day-overlap"> · ⚠ {overlaps[d]} overlap</span>}
-              </span>
-            </button>
-          );
-        })}
-      </nav>
+      <DayStrip
+        days={days}
+        selectedDay={selectedDay}
+        counts={counts}
+        overlaps={overlaps}
+        onSelect={(d) => store.setSelectedDay(trip.id, d)}
+      />
 
       <div className="layout">
         <section className="workspace" aria-label={view === "list" ? "Daily list" : "Hourly calendar"}>
