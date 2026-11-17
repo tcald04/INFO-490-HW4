@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Timing } from "../data/types";
-import { addMinutes, DEFAULT_DURATION, dayLabel } from "../lib/dates";
+import { addMinutes, DEFAULT_DURATION } from "../lib/dates";
 import { TimeRange, validRange } from "./TimeRange";
+import { TripCalendar } from "./TripCalendar";
 
 // Model B's highlighted scheduling panel, shared by the Itinerary sidebar, "New activity",
-// and the References page's "Manage schedule" dialog: large day buttons with planned counts,
+// and the References page's "Manage schedule" dialog: a trip calendar for the day,
 // a Flexible / Fixed time choice with a start–end range, and one clear confirm button.
 export function SchedulePanel({
   id,
@@ -16,6 +17,7 @@ export function SchedulePanel({
   submitLabel,
   onSubmit,
   onCancel,
+  dayOverlaps,
   overlapsFor,
   canSubmit = true,
   takeFocus = true,
@@ -30,6 +32,7 @@ export function SchedulePanel({
   submitLabel: (date: string) => string;
   onSubmit: (date: string, timing: Timing) => void;
   onCancel: () => void;
+  dayOverlaps?: Record<string, number>; // overlapping activities per day, for the calendar
   overlapsFor?: (date: string, timing: Timing) => string[]; // titles it would clash with
   canSubmit?: boolean;
   takeFocus?: boolean; // false when a form field above the panel should get focus instead
@@ -61,21 +64,8 @@ export function SchedulePanel({
       <h3 id={`schedule-${id}`} ref={headingRef} tabIndex={-1}>
         {heading}
       </h3>
-      {/* Native radios: all days visible at once, arrow keys move between them. */}
-      <fieldset className="day-choice">
-        <legend>Which day?</legend>
-        {days.map((d, i) => {
-          const count = dayCounts[d] ?? 0;
-          return (
-            <label key={d} className={d === date ? "on" : ""}>
-              <input type="radio" name={`day-${id}`} value={d} checked={d === date} onChange={() => setDate(d)} />
-              <span className="day-choice-num">Day {i + 1}</span>
-              <span className="day-choice-name">{dayLabel(d)}</span>
-              <span className="day-choice-count">{count === 0 ? "open" : `${count} planned`}</span>
-            </label>
-          );
-        })}
-      </fieldset>
+      <div className="field-label">Which day?</div>
+      <TripCalendar id={id} days={days} value={date} onChange={setDate} counts={dayCounts} overlaps={dayOverlaps} />
       <div className="seg" role="group" aria-label="Timing">
         <button type="button" className={!fixed ? "on" : ""} onClick={() => setFixed(false)}>
           Flexible

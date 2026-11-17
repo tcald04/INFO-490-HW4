@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { SchedulePanel } from "../../components/SchedulePanel";
 import { inferKind, type ReferenceInput } from "../../data/operations";
-import { clashTitles, dayCounts, tripDays } from "../../data/selectors";
+import { clashTitles, dayCounts, overlapCounts, tripDays } from "../../data/selectors";
 import { KIND_ICON, KIND_LABEL, KINDS, type RefKind, type Timing, type Trip, UNSORTED_ID } from "../../data/types";
 import { addMinutes, DEFAULT_DURATION, dayLabel } from "../../lib/dates";
 
@@ -95,6 +95,7 @@ export function NewActivityDialog({
         dayCounts={dayCounts(trip)}
         defaultDay={preset.date}
         initialTiming={preset.start ? { start: preset.start, end: addMinutes(preset.start, DEFAULT_DURATION) } : null}
+        dayOverlaps={overlapCounts(trip)}
         overlapsFor={clashTitles(trip)}
         takeFocus={false}
         canSubmit={!!title.trim()}

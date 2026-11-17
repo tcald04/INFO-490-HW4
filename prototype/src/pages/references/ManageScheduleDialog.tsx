@@ -1,7 +1,7 @@
 import { Dialog } from "../../components/Dialog";
 import { SchedulePanel } from "../../components/SchedulePanel";
 import type { TripActions } from "../../data/actions";
-import { activityFor, clashTitles, dayCounts, groupName, timingOf, tripDays } from "../../data/selectors";
+import { activityFor, clashTitles, dayCounts, groupName, overlapCounts, timingOf, tripDays } from "../../data/selectors";
 import { useStore } from "../../data/StoreProvider";
 import { KIND_ICON, type Trip } from "../../data/types";
 import { dayLabel } from "../../lib/dates";
@@ -34,6 +34,7 @@ export function ManageScheduleDialog({
         dayCounts={dayCounts(trip)}
         defaultDay={existing?.date ?? store.selectedDay(trip.id, days)}
         initialTiming={existing ? timingOf(existing) : null}
+        dayOverlaps={overlapCounts(trip)}
         overlapsFor={clashTitles(trip, existing?.id)}
         submitLabel={(d) => (existing ? `Save · ${dayLabel(d)}` : `Add to ${dayLabel(d)}`)}
         onSubmit={(date, timing) => {

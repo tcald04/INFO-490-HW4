@@ -28,6 +28,33 @@ export function timeLabel(time: string): string {
   return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
+export const addDays = (date: string, n: number) => {
+  const dt = parse(date);
+  dt.setDate(dt.getDate() + n);
+  return iso(dt);
+};
+
+export const weekday = (date: string) => parse(date).getDay(); // 0 = Sunday
+
+export const monthName = (date: string) => MON[parse(date).getMonth()];
+
+const MONTH_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+// "June 2027", "June – July 2027", or "December 2027 – January 2028".
+export function monthRange(first: string, last: string): string {
+  const a = parse(first);
+  const b = parse(last);
+  const name = (d: Date) => MONTH_FULL[d.getMonth()];
+  if (a.getFullYear() !== b.getFullYear()) return `${name(a)} ${a.getFullYear()} – ${name(b)} ${b.getFullYear()}`;
+  if (a.getMonth() !== b.getMonth()) return `${name(a)} – ${name(b)} ${b.getFullYear()}`;
+  return `${name(a)} ${a.getFullYear()}`;
+}
+
+export function longDayLabel(date: string): string {
+  const dt = parse(date);
+  return dt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+}
+
 export const toMinutes = (time: string) => {
   const [h, m] = time.split(":").map(Number);
   return h * 60 + m;

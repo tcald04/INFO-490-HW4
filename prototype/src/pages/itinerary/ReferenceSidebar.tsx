@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { SchedulePanel } from "../../components/SchedulePanel";
-import { activityFor, clashTitles, refsInGroup, tripDays, whenLabel } from "../../data/selectors";
+import { activityFor, clashTitles, overlapCounts, refsInGroup, tripDays, whenLabel } from "../../data/selectors";
 import { useStore } from "../../data/StoreProvider";
 import { KIND_ICON, type Reference, type Timing, type Trip } from "../../data/types";
 import { dayLabel } from "../../lib/dates";
@@ -90,6 +90,7 @@ export function ReferenceSidebar({
             defaultDay={defaultDay}
             submitLabel={(d) => `Add to ${dayLabel(d)}`}
             onCancel={() => setAddingId(null)}
+            dayOverlaps={overlapCounts(trip)}
             overlapsFor={clashTitles(trip)}
             onSubmit={(date, timing) => {
               setAddingId(null);

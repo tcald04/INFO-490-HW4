@@ -113,19 +113,35 @@ button.unschedule { border: 1px solid #e3b4b0; background: var(--panel); color: 
 .schedule-panel .seg { align-self: flex-start; }
 .schedule-panel input[type="time"] { align-self: flex-start; }
 .schedule-panel .form-actions .primary { flex: 1; padding: 8px 12px; font-weight: 600; justify-content: center; }
-.day-choice { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
-.day-choice legend { font-weight: 600; font-size: 0.85rem; margin-bottom: 6px; padding: 0; }
-.day-choice label {
-  position: relative; display: flex; flex-direction: column; gap: 1px;
-  padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer;
+.field-label { font-weight: 600; font-size: 0.85rem; margin-bottom: -4px; }
+
+/* Trip calendar: weeks the trip covers; trip days selectable, other dates faint */
+.trip-cal { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 8px 6px; }
+.trip-cal-head { font-weight: 600; font-size: 0.88rem; text-align: center; margin-bottom: 4px; }
+.trip-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.trip-cal-wd { text-align: center; font-size: 0.7rem; color: var(--muted); padding-bottom: 2px; }
+.trip-cal-cell {
+  position: relative; min-height: 46px; padding: 3px 2px 4px; border-radius: 7px;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  font-size: 0.82rem; line-height: 1.1;
 }
-.day-choice label:hover { border-color: var(--accent); }
-.day-choice label.on { border-color: var(--accent); background: var(--accent); color: #fff; }
-.day-choice input { position: absolute; opacity: 0; pointer-events: none; }
-.day-choice label:has(input:focus-visible) { outline: 3px solid #ffc400; outline-offset: 1px; }
-.day-choice-num { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.75; }
-.day-choice-name { font-weight: 600; font-size: 0.9rem; }
-.day-choice-count { font-size: 0.78rem; opacity: 0.8; }
+.trip-cal-cell.outside { color: #c3c0b8; justify-content: center; }
+button.trip-cal-cell { border: 1.5px solid var(--line); background: var(--fixed-bg); color: var(--ink); }
+button.trip-cal-cell:hover { border-color: var(--accent); }
+button.trip-cal-cell.on { border-color: var(--accent); background: var(--accent); color: #fff; }
+.cal-daynum { font-size: 0.62rem; letter-spacing: 0.03em; color: var(--muted); }
+.trip-cal-cell.on .cal-daynum { color: #ffffffcc; }
+.cal-date { font-weight: 600; white-space: nowrap; }
+.trip-cal-cell.outside .cal-date { font-weight: 400; }
+.cal-month { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.02em; }
+.cal-load { display: flex; gap: 2px; align-items: center; min-height: 6px; }
+.cal-load i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.cal-load i.warn { background: var(--warn); }
+.trip-cal-cell.on .cal-load i:not(.warn) { background: #fff; }
+.cal-more { font-size: 0.6rem; font-weight: 700; color: var(--accent); }
+.trip-cal-cell.on .cal-more { color: #fff; }
+.trip-cal-summary { margin: 6px 2px 0; font-size: 0.82rem; color: var(--muted); }
+.trip-cal-summary strong { color: var(--ink); }
 .hint { font-size: 0.82rem; color: var(--flex); }
 .muted-hint { color: var(--muted); margin: 0; }
 .form-actions { display: flex; gap: 8px; }
