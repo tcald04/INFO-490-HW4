@@ -6,6 +6,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["model-a-collection/node_modules/vite/bin/vite.js", "preview", "--outDir", "site", "--port", "4600", "--strictPort", "--config", "model-a-collection/vite.config.ts"],
       "port": 4600
+    },
+    {
+      "name": "prototype",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["prototype/node_modules/vite/bin/vite.js", "prototype", "--port", "5180"],
+      "port": 5180
     }
   ]
 }
