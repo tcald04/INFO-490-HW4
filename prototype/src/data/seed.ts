@@ -1,4 +1,5 @@
-// Sample data combining Model A's and Model B's Paris content.
+// Sample data: a Paris trip combining Model A's and Model B's content,
+// and a downtown Chicago weekend for usability testing.
 
 import { type AppData, type Reference, type Trip, UNSORTED_ID } from "./types";
 
@@ -57,17 +58,56 @@ const paris: Trip = {
   updatedAt: Date.now(),
 };
 
-const lisbon: Trip = {
-  id: "t-lisbon",
-  name: "Lisbon long weekend",
-  destination: "Lisbon, Portugal",
+// Familiar-destination trip for usability testing (the app has no map integration).
+// Lou Malnati's is deliberately left out: participants add it themselves in the first task,
+// so Friday and Saturday evenings are kept open for dinner.
+const chicagoRefs: Reference[] = [
+  { id: "c-portillos", title: "Portillo's", kind: "restaurant", groupId: "food", url: "https://www.portillos.com", description: "River North · Chicago-style hot dogs and Italian beef" },
+  { id: "c-billygoat", title: "Billy Goat Tavern", kind: "restaurant", groupId: "food", description: "Lower Michigan Ave · classic cheeseburger counter" },
+  { id: "c-purplepig", title: "The Purple Pig", kind: "restaurant", groupId: "food", description: "Magnificent Mile · small plates, can have a wait" },
+  { id: "c-garrett", title: "Garrett Popcorn", kind: "restaurant", groupId: "food", description: "Try the Chicago Mix (caramel + cheese)" },
+  { id: "c-artinstitute", title: "Art Institute of Chicago", kind: "place", groupId: "sights", url: "https://www.artic.edu", description: "Michigan Ave · timed-entry tickets in email" },
+  { id: "c-bean", title: "Millennium Park & Cloud Gate", kind: "place", groupId: "sights", description: "\"The Bean\" — free, best early or in the evening" },
+  { id: "c-skydeck", title: "Skydeck at Willis Tower", kind: "place", groupId: "sights", url: "https://theskydeck.com", description: "Glass ledge on the 103rd floor · booked" },
+  { id: "c-360", title: "360 CHICAGO observation deck", kind: "place", groupId: "sights", description: "Michigan Ave · alternative view if Skydeck is busy" },
+  { id: "c-field", title: "Field Museum", kind: "place", groupId: "sights", url: "https://www.fieldmuseum.org", description: "Museum Campus · plan at least 3 hours" },
+  { id: "c-cruise", title: "Architecture river cruise", kind: "place", groupId: "walks", url: "https://www.architecture.org", description: "Departs from the Riverwalk at Michigan Ave · about 90 min" },
+  { id: "c-riverwalk", title: "Chicago Riverwalk", kind: "place", groupId: "walks", description: "Walk along the river between Lake Shore Dr and Franklin St" },
+  { id: "c-navypier", title: "Navy Pier", kind: "place", groupId: "walks", url: "https://navypier.org", description: "Lakefront views · Ferris wheel" },
+  { id: "c-magmile", title: "Magnificent Mile", kind: "place", groupId: "walks", description: "Shopping along N Michigan Ave" },
+  { id: "c-arrive", title: "Arrive ORD, Blue Line downtown", kind: "note", groupId: "transport", description: "Flight lands around 1:30 pm · about 45 min by train" },
+  { id: "c-depart", title: "Blue Line to O'Hare", kind: "note", groupId: "transport", description: "Leave by 2:00 pm for a 4:30 pm flight" },
+  { id: "c-ventra", title: "Get a Ventra pass", kind: "note", groupId: "transport", url: "https://www.transitchicago.com", description: "Use the Ventra app or a station machine for CTA trains and buses" },
+  { id: "c-checkout", title: "Ask hotel about late checkout", kind: "note", groupId: UNSORTED_ID, description: "Sunday, before heading to the airport" },
+  { id: "c-cubs", title: "Cubs game at Wrigley Field?", kind: "note", groupId: UNSORTED_ID, description: "Check the schedule — Red Line to Addison" },
+];
+
+const chicago: Trip = {
+  id: "t-chicago",
+  name: "Chicago weekend",
+  destination: "Downtown Chicago, Illinois",
   startDate: "2027-09-17",
   endDate: "2027-09-19",
-  groups: [{ id: UNSORTED_ID, name: "Unsorted" }],
-  references: {},
-  referenceOrder: [],
-  activities: [],
+  groups: [
+    { id: UNSORTED_ID, name: "Unsorted" },
+    { id: "food", name: "Food & Drink" },
+    { id: "sights", name: "Sights & Museums" },
+    { id: "walks", name: "River & Lakefront" },
+    { id: "transport", name: "Getting around" },
+  ],
+  references: Object.fromEntries(chicagoRefs.map((r) => [r.id, r])),
+  referenceOrder: chicagoRefs.map((r) => r.id),
+  activities: [
+    { id: "ca-arrive", date: "2027-09-17", time: "13:30", endTime: "14:30", referenceId: "c-arrive" },
+    { id: "ca-bean", date: "2027-09-17", time: null, endTime: null, referenceId: "c-bean" },
+    { id: "ca-riverwalk", date: "2027-09-17", time: null, endTime: null, referenceId: "c-riverwalk" },
+    { id: "ca-artinstitute", date: "2027-09-18", time: "10:00", endTime: "13:00", referenceId: "c-artinstitute" },
+    { id: "ca-portillos", date: "2027-09-18", time: "13:30", endTime: "14:30", referenceId: "c-portillos" },
+    { id: "ca-cruise", date: "2027-09-18", time: "15:30", endTime: "17:00", referenceId: "c-cruise" },
+    { id: "ca-skydeck", date: "2027-09-19", time: "10:00", endTime: "11:00", referenceId: "c-skydeck" },
+    { id: "ca-depart", date: "2027-09-19", time: "14:00", endTime: "15:00", referenceId: "c-depart" },
+  ],
   updatedAt: Date.now() - 86_400_000,
 };
 
-export const seedData = (): AppData => ({ version: 1, trips: [paris, lisbon] });
+export const seedData = (): AppData => ({ version: 1, trips: [paris, chicago] });

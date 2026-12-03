@@ -95,7 +95,7 @@ export function TripsPage() {
       {resetting && (
         <ConfirmDialog
           title="Reset to sample data?"
-          body={<p>All trips in this browser will be replaced with the sample Paris and Lisbon trips.</p>}
+          body={<p>All trips in this browser will be replaced with the sample Paris and Chicago trips.</p>}
           choices={[
             {
               label: "Reset",
