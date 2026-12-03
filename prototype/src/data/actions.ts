@@ -4,7 +4,7 @@
 import { dayLabel, rangeLabel } from "../lib/dates";
 import * as ops from "./operations";
 import { activityFor, activityView, groupName, overlapsOf } from "./selectors";
-import { useStore } from "./StoreProvider";
+import { type Clash, useStore } from "./StoreProvider";
 import type { Activity, Reference, Timing, Trip } from "./types";
 
 export type TripActions = ReturnType<typeof useTripActions>;
@@ -15,14 +15,15 @@ export function useTripActions(tripId: string) {
   const store = useStore();
   const trip = () => store.getTrip(tripId)!;
   const q = (s: string) => `“${s}”`;
-  const toast = (message: string, goToDay?: string) => store.showToast({ message, tripId, action: "undo", goToDay });
-  // Mentions a clash in the confirmation, so an accidental overlap is noticed right away.
-  const clash = (t: Trip, activityId: string) => {
+  const toast = (message: string, goToDay?: string, clash?: Clash) =>
+    store.showToast({ message, tripId, action: "undo", goToDay, clash });
+  // Reports a clash in the confirmation, so an accidental overlap is noticed right away.
+  const clash = (t: Trip, activityId: string): Clash | undefined => {
     const a = t.activities.find((x) => x.id === activityId);
     const others = a ? overlapsOf(t, a) : [];
-    if (!others.length) return "";
+    if (!a || !others.length) return undefined;
     const first = activityView(t, others[0]).title;
-    return ` · ⚠ overlaps ${q(first)}${others.length > 1 ? ` +${others.length - 1}` : ""}`;
+    return { text: `overlaps ${q(first)}${others.length > 1 ? ` +${others.length - 1}` : ""}`, activityId, date: a.date };
   };
 
   return {
@@ -116,10 +117,11 @@ export function useTripActions(tripId: string) {
       store.flash({ activityId, refId, label: existing ? "✓ Updated" : "✓ Just added" });
       const stays = `still in ${groupName(t, r.groupId)}`;
       toast(
-        (existing
+        existing
           ? `Rescheduled ${q(r.title)} to ${dayLabel(date)} ${howLabel(timing)} · ${stays}`
-          : `Added ${q(r.title)} to ${dayLabel(date)} ${howLabel(timing)} · ${stays}`) + clash(next, activityId),
+          : `Added ${q(r.title)} to ${dayLabel(date)} ${howLabel(timing)} · ${stays}`,
         fromReferences ? date : undefined,
+        clash(next, activityId),
       );
     },
 
@@ -135,7 +137,7 @@ export function useTripActions(tripId: string) {
         dateAfter: date,
       });
       store.flash({ activityId: a.id, label: "✓ Moved here" });
-      toast(`Moved ${q(title)} from ${dayLabel(a.date)} to ${dayLabel(date)}${clash(next, a.id)}`, date);
+      toast(`Moved ${q(title)} from ${dayLabel(a.date)} to ${dayLabel(date)}`, date, clash(next, a.id));
     },
 
     setActivityTiming(a: Activity, timing: Timing) {
@@ -151,8 +153,10 @@ export function useTripActions(tripId: string) {
       store.flash({ activityId: a.id, label: "✓ Updated" });
       toast(
         timing
-          ? `${q(title)} is now ${rangeLabel(timing.start, timing.end)}${clash(next, a.id)}`
+          ? `${q(title)} is now ${rangeLabel(timing.start, timing.end)}`
           : `${q(title)} is now flexible — anytime on ${dayLabel(a.date)}`,
+        undefined,
+        clash(next, a.id),
       );
     },
 
@@ -178,8 +182,9 @@ export function useTripActions(tripId: string) {
       store.setSelectedDay(tripId, date);
       store.flash({ activityId, refId, label: "✓ Just added" });
       toast(
-        `Added ${q(input.title)} to ${dayLabel(date)} ${howLabel(timing)} · saved in ${groupName(t, next.references[refId].groupId)}` +
-          clash(next, activityId),
+        `Added ${q(input.title)} to ${dayLabel(date)} ${howLabel(timing)} · saved in ${groupName(t, next.references[refId].groupId)}`,
+        undefined,
+        clash(next, activityId),
       );
     },
   };

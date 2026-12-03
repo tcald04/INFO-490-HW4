@@ -26,7 +26,17 @@ export interface Toast {
   tripId?: string;
   action?: "undo" | "redo";
   goToDay?: string; // offers "Go to <day>" on the itinerary
+  clash?: Clash; // shown as a yellow warning, with "View in hourly"
 }
+
+// The change left an activity overlapping others.
+export interface Clash {
+  text: string; // e.g. overlaps “Portillo's” +1
+  activityId: string;
+  date: string;
+}
+
+export type ItineraryView = "list" | "calendar";
 
 export interface Highlight {
   key: number;
@@ -51,6 +61,8 @@ interface Store {
   flash: (h: Omit<Highlight, "key">) => void;
   selectedDay: (tripId: string, days: string[]) => string;
   setSelectedDay: (tripId: string, date: string) => void;
+  itineraryView: ItineraryView;
+  setItineraryView: (v: ItineraryView) => void;
 }
 
 const StoreContext = createContext<Store | null>(null);
@@ -69,6 +81,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null);
   const [highlight, setHighlight] = useState<Highlight | null>(null);
   const [days, setDays] = useState<Record<string, string>>({});
+  const [itineraryView, setItineraryView] = useState<ItineraryView>("list");
   // Updated synchronously, so a repeated click sees the change before React re-renders.
   const dataRef = useRef(data);
   const historyRef = useRef(histories);
@@ -77,7 +90,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 5000);
+    // A little longer when there's an overlap warning and an extra button to read.
+    const t = setTimeout(() => setToast(null), toast.clash ? 8000 : 5000);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -175,6 +189,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     flash,
     selectedDay,
     setSelectedDay,
+    itineraryView,
+    setItineraryView,
   };
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;

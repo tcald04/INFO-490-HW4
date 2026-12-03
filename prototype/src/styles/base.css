@@ -181,6 +181,8 @@ button.trip-cal-cell.on { border-color: var(--accent); background: var(--accent)
 }
 .toast button { border: 1px solid #fff6; background: transparent; color: #fff; border-radius: 6px; padding: 3px 10px; white-space: nowrap; }
 .toast .toast-x { border: 0; font-size: 1.1rem; padding: 0 4px; }
+.toast-check { color: #4ade80; font-weight: 700; }
+.toast-warn { color: #facc15; }
 @keyframes rise { from { transform: translate(-50%, 10px); opacity: 0; } }
 
 @media (max-width: 700px) {

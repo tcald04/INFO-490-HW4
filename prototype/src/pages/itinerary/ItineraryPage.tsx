@@ -11,12 +11,11 @@ import { HourlyCalendar } from "./HourlyCalendar";
 import { NewActivityDialog, type NewActivityPreset } from "./NewActivityDialog";
 import { ReferenceSidebar } from "./ReferenceSidebar";
 
-type View = "list" | "calendar";
-
 export function ItineraryPage({ trip }: { trip: Trip }) {
   const store = useStore();
   const actions = useTripActions(trip.id);
-  const [view, setView] = useState<View>("list");
+  const view = store.itineraryView;
+  const setView = store.setItineraryView;
   const [newActivity, setNewActivity] = useState<NewActivityPreset | null>(null);
   const days = tripDays(trip);
   const selectedDay = store.selectedDay(trip.id, days);
